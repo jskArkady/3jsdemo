@@ -1,0 +1,46 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>갈턴보드 확률 실험실</title>
+<link rel="stylesheet" href="../shared/demo-ui.css">
+<link rel="stylesheet" href="lab.css">
+<script type="importmap">
+{"imports":{"three":"https://unpkg.com/three@0.183.0/build/three.module.js","three/addons/":"https://unpkg.com/three@0.183.0/examples/jsm/"}}
+</script>
+</head>
+<body class="demo-ui">
+<main>
+<header><a href="../index.html">← 데모 갤러리</a><h1>갈턴보드 확률 실험실</h1></header>
+<nav class="modes" aria-label="보드 선택">
+<a href="?mode=12" data-mode="12">12단 <small>1,000개</small></a>
+<a href="?mode=23" data-mode="23">23단 <small>1,000개</small></a>
+<a href="?mode=14" data-mode="14">14단 <small>640개</small></a>
+</nav>
+<div class="workspace">
+<section aria-label="갈턴보드 시뮬레이션">
+<div id="stage" role="img" aria-label="핀이 놓인 보드 위로 구슬이 떨어지는 3D 시뮬레이션"></div>
+<div class="controls">
+<button id="pause" aria-pressed="false" disabled>일시정지</button>
+<button id="speed" aria-label="재생 속도 1배" disabled>1×</button>
+<button id="reset" disabled>↻ 새 실험</button>
+</div>
+<p id="startup-status" role="status">장면을 불러오는 중입니다.</p>
+<noscript>시뮬레이션을 실행하려면 JavaScript를 켜 주세요.</noscript>
+</section>
+<aside aria-label="실시간 관측">
+<div class="heading"><h2>도착한 구슬</h2><span id="run-state" role="status">준비 중</span></div>
+<div class="count"><strong id="count">0</strong> / <span id="total">1,000</span>개</div>
+<progress id="progress" aria-label="구슬 도착률" max="1000" value="0"></progress>
+<h2>슬롯별 분포</h2>
+<div class="legend"><span>관측</span><span>이론 · p = 0.5</span></div>
+<svg id="chart" viewBox="0 0 300 162" role="img" aria-label="슬롯별 도착 개수와 이항분포 기대값"></svg>
+<div class="axis"><span>0</span>슬롯 번호<span id="last-slot">12</span></div>
+<dl><div><dt>평균 슬롯 번호</dt><dd id="mean">—</dd></div><div><dt>실험 시드</dt><dd id="seed">—</dd></div></dl>
+<details><summary>슬롯별 수치</summary><table><thead><tr><th>슬롯</th><th>관측 (개)</th><th>이론 (개)</th></tr></thead><tbody id="values"></tbody></table></details>
+</aside>
+</div>
+</main>
+<script type="module" src="lab.js"></script>
+</body></html>

@@ -2,7 +2,7 @@ const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const path = require('node:path');
 const os = require('node:os');
-const { chromium } = require(process.env.PLAYWRIGHT_PATH || '/home/bayta/.cache/ms-playwright-go/1.57.0/package');
+const { launchBrowser } = require('./browser.cjs');
 const server = require('./static-server.cjs')();
 const root = path.resolve(__dirname, '..');
 const output = path.join(os.tmpdir(), '3jsdemo-ui');
@@ -12,16 +12,11 @@ const sizes = [{ width: 1440, height: 1000 }, { width: 390, height: 844 }, { wid
 
 (async () => {
   await new Promise(resolve => server.listen(0, '127.0.0.1', resolve));
-  const browser = await chromium.launch({
-    executablePath: process.env.CHROMIUM_PATH || '/snap/chromium/current/usr/lib/chromium-browser/chrome',
-    headless: true,
-    env: { ...process.env, LD_LIBRARY_PATH: '/snap/chromium/current/usr/lib/x86_64-linux-gnu:/snap/gnome-46-2404/current/usr/lib/x86_64-linux-gnu' },
-    args: ['--no-sandbox', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--disable-dev-shm-usage'],
-  });
+  const browser = await launchBrowser();
   const failures = [];
   const results = [];
   try {
-    assert.equal(demos.length, 16);
+    assert.equal(demos.length, 14);
     for (const demo of demos.filter(name => !process.env.DEMO_FILTER || name.includes(process.env.DEMO_FILTER))) {
       const name = demo.split('/')[0];
       const page = await browser.newPage({ viewport: sizes[0], reducedMotion: 'reduce' });
@@ -34,8 +29,6 @@ const sizes = [{ width: 1440, height: 1000 }, { width: 390, height: 844 }, { wid
           const canvas = document.querySelector('#stage canvas, #scene canvas');
           return canvas && canvas.width > 1 && canvas.height > 1;
         }, null, { timeout: 90000 });
-        // The 23-row board intentionally locks pause/speed in reduced-motion mode.
-        // Reset becomes available only once its first render completes.
         await page.waitForFunction(() => !document.querySelector('#reset:disabled'), null, { timeout: 20000 });
         const theme = await page.evaluate(() => {
           const button = document.querySelector('button');
@@ -92,7 +85,7 @@ const sizes = [{ width: 1440, height: 1000 }, { width: 390, height: 844 }, { wid
         const back = page.locator('header a[href="../index.html"]');
         await back.click();
         await page.waitForSelector('.launch');
-        assert.equal(await page.locator('.launch').count(), 16);
+        assert.equal(await page.locator('.launch').count(), 14);
         results.push(name);
         console.log(`PASS ${name}: WebGL, shared theme, toggle, notes, gallery navigation; responsive checks recorded`);
       } catch (error) {

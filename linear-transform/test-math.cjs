@@ -1,7 +1,7 @@
 const fs=require('fs'),vm=require('vm'),assert=require('assert/strict');
 const html=fs.readFileSync(__dirname+'/linear-transform.html','utf8');
 const core=html.match(/<script id="math-core">([\s\S]*?)<\/script>/)[1];const M=vm.runInNewContext(core+';LinearMath');
-new vm.Script(core);fs.writeFileSync('/tmp/linear-transform-module.mjs',html.match(/<script type="module">([\s\S]*?)<\/script>/)[1]);
+new vm.Script(core);fs.writeFileSync(require('node:path').join(require('node:os').tmpdir(), 'linear-transform-module.mjs'),html.match(/<script type="module">([\s\S]*?)<\/script>/)[1]);
 let maxResidual=0,maxOrthogonal=0,maxProduct=0,count=0;
 function near(a,b,tol=1e-9){assert(Math.abs(a-b)<=tol,`${a} != ${b}`);}
 function checkEigen(a){const e=M.jacobi(a),scale=Math.max(1,Math.hypot(...a));e.values.forEach((lambda,i)=>{const v=e.vectors[i],av=M.apply(a,v);const residual=Math.hypot(...av.map((x,j)=>x-lambda*v[j]))/scale;maxResidual=Math.max(maxResidual,residual);assert(residual<1e-9);e.vectors.forEach((w,j)=>{const err=Math.abs(v.reduce((s,x,k)=>s+x*w[k],0)-(i===j?1:0));maxOrthogonal=Math.max(maxOrthogonal,err);assert(err<1e-9);});});}

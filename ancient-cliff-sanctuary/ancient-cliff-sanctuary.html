@@ -106,11 +106,12 @@
   <footer class="scene-footer">
     <section class="controls" aria-label="장면 조작">
       <div class="control-row">
-        <button id="pause" type="button" aria-pressed="false">일시정지</button>
-        <label for="speed">배속 <select id="speed"><option value="0.25">0.25×</option><option value="1" selected>1×</option><option value="2">2×</option></select></label>
-        <button id="auto" type="button" aria-pressed="true">자동 카메라 켜짐</button>
-        <label for="exposure">노출 <input id="exposure" type="range" min="0.5" max="1.8" step="0.01" value="1.08"><output id="exposure-value" for="exposure">1.08</output></label>
+        <button disabled id="pause" type="button" aria-pressed="false">일시정지</button>
+        <label for="speed">배속 <select disabled id="speed"><option value="0.25">0.25×</option><option value="1" selected>1×</option><option value="2">2×</option></select></label>
+        <button disabled id="auto" type="button" aria-pressed="true">자동 카메라 켜짐</button>
+        <label for="exposure">노출 <input disabled id="exposure" type="range" min="0.5" max="1.8" step="0.01" value="1.08"><output id="exposure-value" for="exposure">1.08</output></label>
       </div>
+      <p id="startup-status" role="status">장면을 불러오는 중입니다.</p>
       <p id="scene-status" role="status" aria-live="polite"></p>
     </section>
   </footer>
@@ -221,7 +222,6 @@
       renderer.toneMappingExposure = Number(event.target.value);
       document.getElementById("exposure-value").value = renderer.toneMappingExposure.toFixed(2);
     }, { signal: uiEvents.signal });
-    syncControls();
 
 
     // Procedural Noise and Texture Generation
@@ -2050,8 +2050,7 @@
 
     
 
-function animate(now) {
-      animationId = requestAnimationFrame(animate);
+    function animate(now) {
       if (now === undefined) now = performance.now();
 
       if (lastFrameTime) {
@@ -2137,6 +2136,7 @@ function animate(now) {
       } else {
         renderer.render(scene, camera);
       }
+      animationId = requestAnimationFrame(animate);
     }
 
     function resize() {
@@ -2161,6 +2161,8 @@ function animate(now) {
 
     window.addEventListener("resize", resize);
     animate();
+    sceneStartup.ready();
+    syncControls();
 
     // Cleanup & Resource Disposal
     let disposed = false;
@@ -2186,8 +2188,6 @@ function animate(now) {
       const fpsElem = document.getElementById("fps-stats");
       if (fpsElem) fpsElem.remove();
       
-      window.removeEventListener("pagehide", disposeScene);
-      window.removeEventListener("unload", disposeScene);
       cancelAnimationFrame(animationId);
       window.removeEventListener("resize", resize);
       
@@ -2207,8 +2207,23 @@ function animate(now) {
       }
     }
 
-    window.addEventListener("pagehide", disposeScene);
-    window.addEventListener("unload", disposeScene);
+    window.addEventListener("pagehide", (event) => {
+      if (event.persisted) {
+        cancelAnimationFrame(animationId);
+        animationId = 0;
+      } else {
+        disposeScene();
+      }
+    }, { signal: uiEvents.signal });
+
+    window.addEventListener("pageshow", (event) => {
+      if (!event.persisted || animationId) return;
+      lastFrameTime = 0;
+      fpsResetState();
+      clock.getDelta();
+      animationId = requestAnimationFrame(animate);
+    }, { signal: uiEvents.signal });
   </script>
+  <script src="../shared/scene-startup.js"></script>
 </body>
 </html>

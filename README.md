@@ -6,14 +6,13 @@
 
 저장소: [jskArkady/3jsdemo](https://github.com/jskArkady/3jsdemo). `main` 브랜치의 루트(`/`)를 GitHub Pages 배포 원본으로 사용합니다. 별도 빌드 없이 HTML을 제공하며 `.nojekyll`로 Jekyll 처리를 생략합니다. 업데이트를 `main`에 push하면 Pages가 다시 배포합니다. 데모의 상대 경로는 `/3jsdemo/` 아래에서도 유지됩니다.
 
-루트의 `index.html`이 전체 16개 데모(공간 데모 4개, 확률 데모 3개, 수학·과학·공학 데모 9개)의 실행 메뉴입니다. 메뉴에서 데모를 실행하고 브라우저의 뒤로 가기로 돌아옵니다.
+루트의 `index.html`이 전체 14개 데모(공간 데모 4개, 확률 실험실 1개, 수학·과학·공학 데모 9개)의 실행 메뉴입니다. 메뉴에서 데모를 실행하고 브라우저의 뒤로 가기로 돌아옵니다.
 
 ## 실행
 
-WSL2에서 이 폴더를 기준으로 정적 서버를 실행합니다.
+저장소 루트에서 정적 서버를 실행합니다.
 
 ```sh
-cd /home/bayta/workSpace/threejs-test
 python3 -m http.server 8000 --bind 127.0.0.1
 ```
 
@@ -22,7 +21,7 @@ python3 -m http.server 8000 --bind 127.0.0.1
 
 ## 파일 구성과 내용
 
-각 데모는 장면 이름 또는 구슬 수·핀 단수를 나타내는 폴더와 HTML 파일로 관리합니다. 각 파일에 배치 스타일, 장면 구성, 애니메이션이 포함되어 있으며, 16개 데모의 UI는 [shared/demo-ui.css](shared/demo-ui.css)를 함께 사용합니다. 성소와 포털 실험실에는 아래 미술 개선을 적용했습니다. 모든 데모에서 마우스 이동에 따른 카메라 반응을 제거했으며, 자동 카메라 연출과 확률 시뮬레이션 동작은 유지합니다.
+각 데모는 장면 이름 또는 구슬 수·핀 단수를 나타내는 폴더와 HTML 파일로 관리합니다. 각 파일에 배치 스타일, 장면 구성, 애니메이션이 포함되어 있으며, 14개 데모의 UI는 [shared/demo-ui.css](shared/demo-ui.css)를 함께 사용합니다. 성소와 포털 실험실에는 아래 미술 개선을 적용했습니다. 모든 데모에서 마우스 이동에 따른 카메라 반응을 제거했으며, 자동 카메라 연출과 확률 시뮬레이션 동작은 유지합니다.
 
 | 실행 파일 | 기존 파일 | 내용 및 조작 |
 | --- | --- | --- |
@@ -30,9 +29,7 @@ python3 -m http.server 8000 --bind 127.0.0.1
 | [ruined-portal-test-chamber/ruined-portal-test-chamber.html](ruined-portal-test-chamber/ruined-portal-test-chamber.html) | 260621_v2.html | Ruined Portal Test Chamber: 폐허 실험실, 연결된 포털, 기계 장치, 식생과 잔해. 일시정지/재생, 배속, 자동 카메라 켜기/끄기, 노출 조절, 갤러리 복귀, FPS 표시. |
 | [abyssal-observatory/abyssal-observatory.html](abyssal-observatory/abyssal-observatory.html) | 신규 | 심해 생물발광 관측소: 관측창, 발광 해파리 7마리, 해저 지형·장비, 물고기 군집. 탐조등, 해류 강도, 일시정지/재생, 자동 카메라, FPS. |
 | [clockwork-orrery/clockwork-orrery.html](clockwork-orrery/clockwork-orrery.html) | 신규 | 태양계 기계식 천문대: 황동 기어, 6개 행성과 달, 일식 원리 시연. 일시정지/재생, 0.25·1·2·4배속, 자동 카메라, 전체/기어 보기, 일식 시연/복귀, FPS. |
-| [galton-board-640-14-rows/galton-board-640-14-rows.html](galton-board-640-14-rows/galton-board-640-14-rows.html) | 260703_v1.html | The Shape of Chance: 14단 핀, 구슬 640개, 이항분포 참조 곡선. 재시작 버튼. |
-| [galton-board-1000-23-rows/galton-board-1000-23-rows.html](galton-board-1000-23-rows/galton-board-1000-23-rows.html) | 260720_v1.html | The Shape of Chance: 23단 핀, 구슬 1,000개를 2초에 걸쳐 방출. 관측/기대 분포, 진행 통계, 일시정지·배속·새 실험. |
-| [galton-board-1000-12-rows/galton-board-1000-12-rows.html](galton-board-1000-12-rows/galton-board-1000-12-rows.html) | 260831_v2.html | The Shape of Chance: 12단 핀, 구슬 1,000개, 13개 결과 구간. 유리 호퍼와 개편된 통계 UI, 일시정지·배속·새 실험. |
+| [갈턴보드 확률 실험실](galton-lab/galton-lab.html) | 260703_v1 · 260720_v1 · 260831_v2 | 12단·23단(1,000개)과 14단(640개) 선택, 관측과 이항분포 비교, 일시정지·배속·새 실험. 기존 주소에서도 해당 보드로 연결됩니다. |
 | [구조물 공진 실험실](structural-resonance/structural-resonance.html) | 신규 | 같은 지반 가진을 받는 두 4층 건물의 공진·감쇠와 고유모드를 비교합니다. 자유/강제/모드 · 질량·강성·감쇠 · 변위 그래프 · 단계 진행. |
 | [파동 간섭 수조](wave-interference/wave-interference.html) | 신규 | 두 파원의 보강·상쇄를 입체 수면, 평균 강도 지도와 탐침 파형으로 비교합니다. 위상·주파수·간격 · 파원 토글 · 탐침 · 상부/입체 보기. |
 | [푸리에 합성 조각](fourier-synthesis/fourier-synthesis.html) | 신규 | 회전 벡터로 폐곡선을 복원하며 주파수 성분과 복원 오차를 비교합니다. 직접 그리기 · 1~128개 성분 · 스펙트럼 · 평면/시간축 보기. |
@@ -49,7 +46,20 @@ python3 -m http.server 8000 --bind 127.0.0.1
 
 각 HTML의 기존 스타일은 `@layer demo`에 두고 그 뒤에 공통 CSS를 연결합니다. 개별 배치와 캔버스 크기는 기존 스타일이 담당하고, 공통 CSS가 UI 외형을 덮어씁니다. 갈턴 보드의 제목·조작부는 캔버스 크기에 제한받지 않도록 장면 컨테이너 밖에 배치했습니다. HTML을 다른 위치로 옮길 때는 `shared` 폴더의 상대 경로도 유지해야 합니다.
 
-`node tests/demo-ui.cjs`로 16개 데모의 WebGL 초기화, UI 스타일, 조작, 갤러리 복귀, 데스크톱·모바일·가로 화면·320px 화면에서 컨트롤 접근성을 검사합니다. 스크린샷과 결과는 시스템 임시 폴더의 `3jsdemo-ui`에 저장합니다. 기존 데모별 브라우저 테스트도 `tests/static-server.cjs`를 사용해 HTML과 CSS를 함께 제공합니다. 검증에는 Playwright, WebGL을 지원하는 Chromium, CDN 인터넷 연결이 필요하며, 공통 UI 테스트의 실행 경로는 `PLAYWRIGHT_PATH`, `CHROMIUM_PATH` 환경 변수로 지정할 수 있습니다.
+## 검증 실행
+
+저장소 루트에서 수치 검사를 먼저 실행하고, 이어서 브라우저 UI를 확인합니다.
+
+```sh
+node tests/numerics.cjs
+node tests/demo-ui.cjs
+```
+
+첫 명령은 Node.js로 9개 실험의 수치 검사를 모두 실행합니다. 실패한 실험의 스크립트 이름을 출력하고 종료 코드 1을 반환합니다. 두 번째 명령은 로컬 정적 서버를 띄워 14개 데모의 WebGL 초기화, 공통 스타일, 조작, 갤러리 복귀와 네 가지 화면 크기의 컨트롤 접근성을 검사합니다. 결과와 스크린샷은 시스템 임시 폴더의 `3jsdemo-ui`에 저장합니다.
+
+초기화 오류 안내와 뒤로 가기 복원은 `node tests/scene-lifecycle.cjs`로, 파동 수조의 일시정지와 다시 그리기는 `node wave-interference/browser-test.cjs`로 확인할 수 있습니다.
+
+공통·개별 브라우저 검사에는 Playwright, Chromium과 Three.js CDN 연결이 필요합니다. Node.js에서 찾을 수 있는 `playwright` 패키지와 해당 패키지의 Chromium을 기본으로 사용합니다. 기존 WSL의 Playwright Go 1.57 캐시와 Snap Chromium도 지원합니다. 다른 설치를 사용하려면 `PLAYWRIGHT_PATH`에 Playwright 패키지 디렉터리의 절대 경로를, `CHROMIUM_PATH`에 Chromium 실행 파일의 절대 경로를 지정하세요.
 
 ## 공간 데모 미술과 렌더링
 
@@ -93,7 +103,7 @@ python3 -m http.server 8000 --bind 127.0.0.1
 
 검증 상태는 2026-09-22의 WSL2 Node 수치 검사, Chromium/SwiftShader 실제 RAF·조작·모바일 배치 검사 및 독립 리뷰 범위를 뜻합니다. 각 기록에는 실제 명령, 오차 기준·실측치, 수정 내역과 미검증 범위가 있습니다. 실제 모바일 GPU, Safari/Firefox, 장시간 실기기 성능은 검증하지 않았습니다. BFCache는 대부분 합성 pagehide/pageshow 이벤트로 경로를 확인했으며 실제 캐시 적중을 보장하지 않습니다. CDN/WebGL이 필요합니다.
 
-수치 검사는 각 HTML의 실제 계산 함수를 추출합니다. 실행 명령은 각 검증 문서를 참조하세요. 브라우저 검사에는 기존 WSL Playwright/Chromium 경로가 사용되므로 다른 환경에서는 경로 조정이 필요합니다. 여러 검사를 실행할 때는 `flock /tmp/threejs-stem-browser.lock`으로 브라우저 전체 수명을 직렬화합니다. 검증 스크립트와 캡처는 데모 실행에 필요하지 않습니다.
+수치 검사는 각 HTML의 실제 계산 함수를 추출합니다. 실행 명령은 각 검증 문서를 참조하세요. Linux에서 여러 브라우저 검사를 실행할 때는 `flock /tmp/threejs-stem-browser.lock`으로 브라우저 전체 수명을 직렬화합니다. 검증 스크립트와 캡처는 데모 실행에 필요하지 않습니다.
 
 ## 소스 전용 구조 전환 가능 여부
 
@@ -104,7 +114,7 @@ python3 -m http.server 8000 --bind 127.0.0.1
 - 동일한 Three.js 0.183.0 import map을 루트에서 공유합니다.
 - 각 데모의 HTML UI와 CSS를 분리하고 `body`, `:root`, 중복 ID와 DOM 조회를 데모 컨테이너 범위로 제한합니다.
 - 성소·실험실의 기존 종료 함수를 모듈 생명주기에 연결합니다.
-- 확률 데모 3개에 애니메이션 취소, 이벤트·타이머·ResizeObserver 해제, 렌더러·재질·텍스처 정리를 추가합니다.
+- 확률 실험실 1개에 애니메이션 취소, 이벤트·타이머·ResizeObserver 해제, 렌더러·재질·텍스처 정리를 추가합니다.
 - 구슬 1,000개 확률 데모 2개의 전역 준비 상태 플래그와 모션 설정 변경 시 전체 페이지를 새로고침하는 동작을 모듈 내부 상태로 바꿉니다.
 
 ## 관리

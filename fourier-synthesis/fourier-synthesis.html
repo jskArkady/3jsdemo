@@ -20,12 +20,16 @@
 .knowledge a { color: #a2e8dc; text-decoration: underline; text-underline-offset: 3px; }
 }
 </style>
+<style>
+.scene-wrap .legend,.scene-wrap .scene-caption{background:#171c27e8;color:white;padding:5px 8px}
+.scene-wrap .legend b{color:#a0baff}
+</style>
 <link rel="stylesheet" href="../shared/demo-ui.css">
 <script type="importmap">{"imports":{"three":"https://unpkg.com/three@0.183.0/build/three.module.js","three/addons/":"https://unpkg.com/three@0.183.0/examples/jsm/"}}</script>
 </head>
 <body class="demo-ui demo-lab">
 <header><div><a href="../index.html">← 데모 갤러리</a><h1>푸리에 합성 조각</h1><div class="eyebrow">ROTATING VECTORS / FOURIER SYNTHESIS</div><p>작은 회전들을 더하면, 하나의 윤곽이 됩니다.</p></div><div class="readout">N = 128<br><span id="rmse">RMSE · —</span><br><span id="clock">t = 0.000</span><br><span id="fps">FPS · 준비 중</span></div></header>
-<main><section class="visual" aria-label="합성 시각화"><div class="scene-wrap"><div id="stage" role="img" aria-label="복소평면의 회전 원과 벡터가 폐곡선을 복원합니다"></div><div class="legend"><b>민트 · 합성 궤적</b><br><span style="color:#f4c58a">금색 · 회전 벡터</span><br>회색 · 정규화 원본</div><div class="scene-caption" id="axes">Re(z) → · Im(z) ↑ · 정규화 좌표</div></div><div class="panel spectrum"><div class="spectrum-head"><span>진폭 |Cₖ| · 민트 = 포함 / 회색 = 제외</span><label for="frequency">위상 확인 k <select id="frequency"></select></label></div><canvas id="spectrum" role="img" aria-label="음수와 양수 주파수의 진폭 스펙트럼"></canvas><div id="phase" class="phase"></div></div><p class="note">Cₖ = (1/N) Σ zₙ exp(−i2πkn/N) · z(t) = Σ Cₖ exp(i2πkt)<br>낮은 |k| 순서: 0, +1, −1, +2, −2, …, +64. 성분 수에는 DC가 포함됩니다.</p></section>
+<main><section class="visual" aria-label="합성 시각화"><div class="scene-wrap"><div id="stage" role="img" aria-label="복소평면의 회전 원과 벡터가 폐곡선을 복원합니다"></div><div class="legend"><b>파랑 · 합성 궤적</b><br><span style="color:#ffadb1">빨강·파랑 · 회전 벡터</span><br>회색 · 정규화 원본</div><div class="scene-caption" id="axes">Re(z) → · Im(z) ↑ · 정규화 좌표</div></div><div class="panel spectrum"><div class="spectrum-head"><span>진폭 |Cₖ| · 파랑 = 포함 / 회색 = 제외</span><label for="frequency">위상 확인 k <select id="frequency"></select></label></div><canvas id="spectrum" role="img" aria-label="음수와 양수 주파수의 진폭 스펙트럼"></canvas><div id="phase" class="phase"></div></div><p class="note">Cₖ = (1/N) Σ zₙ exp(−i2πkn/N) · z(t) = Σ Cₖ exp(i2πkt)<br>낮은 |k| 순서: 0, +1, −1, +2, −2, …, +64. 성분 수에는 DC가 포함됩니다.</p></section>
 <aside class="panel controls">
 <details class="knowledge" id="experiment-knowledge">
 <summary>실험 이해하기 · 원리와 관찰</summary>
@@ -55,37 +59,91 @@ return {dft,synthesize,rmse,resample,normalize,preset};})();
 const $=id=>document.getElementById(id),errorBox=$('error');
 try{
 const THREE=await import('three');
+const [{RoundedBoxGeometry},{RoomEnvironment},{Line2},{LineGeometry},{LineMaterial}]=await Promise.all([
+  import('three/addons/geometries/RoundedBoxGeometry.js'),
+  import('three/addons/environments/RoomEnvironment.js'),
+  import('three/addons/lines/Line2.js'),
+  import('three/addons/lines/LineGeometry.js'),
+  import('three/addons/lines/LineMaterial.js')
+]);
 const {dft,synthesize,rmse,resample,normalize,preset}=FourierModel,N=128,TAU=Math.PI*2;
 const renderer=new THREE.WebGLRenderer({antialias:true,alpha:true});renderer.setPixelRatio(Math.min(devicePixelRatio||1,1.75));$('stage').append(renderer.domElement);
 const scene=new THREE.Scene(),camera=new THREE.PerspectiveCamera(40,1,.01,100);
 const geometries=new Set(),materials=new Set(),controller=new AbortController(),listen=(target,type,fn)=>target.addEventListener(type,fn,{signal:controller.signal});
 function line(capacity,color,opacity=1,segments=false){const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.BufferAttribute(new Float32Array(capacity*3),3));g.setDrawRange(0,0);geometries.add(g);const m=new THREE.LineBasicMaterial({color,transparent:opacity<1,opacity});materials.add(m);const object=segments?new THREE.LineSegments(g,m):new THREE.Line(g,m);object.frustumCulled=false;scene.add(object);return object;}
 function setPoints(object,points){const a=object.geometry.attributes.position;points.forEach((p,i)=>a.setXYZ(i,p.x,p.y,p.z||0));a.needsUpdate=true;object.geometry.setDrawRange(0,points.length);}
-const grid=line(100,0x31495e,.6,true),gridPoints=[];for(let i=-4;i<=4;i++){const n=i*.5;gridPoints.push({x:-2,y:n},{x:2,y:n},{x:n,y:-2},{x:n,y:2});}setPoints(grid,gridPoints);
-const axis=line(6,0x6c8ca4,.8,true);setPoints(axis,[{x:-2,y:0},{x:2,y:0},{x:0,y:-2},{x:0,y:2},{x:0,y:0,z:-2},{x:0,y:0,z:2}]);
-const original=line(N+1,0xa3b5c8,.38),trace=line(1025,0x72f5d6),arrows=line(N*6,0xf4c58a,.9,true);
-const ringGeometry=new THREE.BufferGeometry().setFromPoints(Array.from({length:65},(_,i)=>new THREE.Vector3(Math.cos(i*TAU/64),Math.sin(i*TAU/64),0)));geometries.add(ringGeometry);const ringMaterial=new THREE.LineBasicMaterial({color:0x71b5d6,transparent:true,opacity:.28});materials.add(ringMaterial);
+scene.background=new THREE.Color(0xf0e6d7);
+renderer.transmissionResolutionScale=.5;
+const room=new RoomEnvironment(),pmrem=new THREE.PMREMGenerator(renderer);
+const studio=pmrem.fromScene(room,.04);
+room.dispose();pmrem.dispose();
+scene.environment=studio.texture;
+const keyLight=new THREE.DirectionalLight(0xfff4de,1.8);
+keyLight.position.set(-3,5,5);scene.add(keyLight);
+function instrumentPart(geometry,options){
+  const material=new THREE.MeshPhysicalMaterial(options);
+  geometries.add(geometry);materials.add(material);
+  const part=new THREE.Mesh(geometry,material);scene.add(part);return part;
+}
+const plate=instrumentPart(new RoundedBoxGeometry(4.15,4.15,.12,3,.05),{
+  color:0xdce8ef,transmission:.94,ior:1.49,thickness:.12,roughness:.16,
+  attenuationColor:0xb4cede,attenuationDistance:1.1
+});
+const armGeometry=new RoundedBoxGeometry(1,.052,.035,2,.012);
+const arms=[0x938d81,0xe3192e,0x1445d0,0xe3192e,0x1445d0].map(color=>
+  instrumentPart(armGeometry,{color,roughness:.25,clearcoat:.9}));
+const pivot=instrumentPart(new THREE.CylinderGeometry(.057,.057,.04,24),{color:0xa9a49c,roughness:.24,metalness:.35});
+pivot.rotation.x=Math.PI/2;
+const grid=line(100,0x617080,.25,true),gridPoints=[];for(let i=-4;i<=4;i++){const n=i*.5;gridPoints.push({x:-2,y:n},{x:2,y:n},{x:n,y:-2},{x:n,y:2});}setPoints(grid,gridPoints);
+const axis=line(6,0x495467,.65,true);setPoints(axis,[{x:-2,y:0},{x:2,y:0},{x:0,y:-2},{x:0,y:2},{x:0,y:0,z:-2},{x:0,y:0,z:2}]);
+const original=line(N+1,0x545f74,.62),arrows=line(N*6,0xc72b29,.9,true);
+const traceSegments=1024,traceGeometry=new LineGeometry(),traceMaterial=new LineMaterial({color:0x1644d6,linewidth:2.5});
+const trace=new Line2(traceGeometry,traceMaterial);
+geometries.add(traceGeometry);materials.add(traceMaterial);scene.add(trace);
+const ringGeometry=new THREE.BufferGeometry().setFromPoints(Array.from({length:65},(_,i)=>new THREE.Vector3(Math.cos(i*TAU/64),Math.sin(i*TAU/64),0)));geometries.add(ringGeometry);const ringMaterial=new THREE.LineBasicMaterial({color:0x435264,transparent:true,opacity:.5});materials.add(ringMaterial);
 const rings=Array.from({length:N},()=>{const r=new THREE.Line(ringGeometry,ringMaterial);scene.add(r);return r;});
-const tipGeometry=new THREE.SphereGeometry(.028,16,10),tipMaterial=new THREE.MeshBasicMaterial({color:0xffffff});geometries.add(tipGeometry);materials.add(tipMaterial);const tip=new THREE.Mesh(tipGeometry,tipMaterial);scene.add(tip);
+const tipGeometry=new THREE.SphereGeometry(.044,16,10),tipMaterial=new THREE.MeshStandardMaterial({color:0xffc500});geometries.add(tipGeometry);materials.add(tipMaterial);const tip=new THREE.Mesh(tipGeometry,tipMaterial);scene.add(tip);
 const motion=matchMedia('(prefers-reduced-motion: reduce)');let points=preset('asymmetric'),coefficients=dft(points),count=15,t=0,paused=motion.matches,speed=1,period=8,auto=false,timeView=false,cameraTime=0,selectedK=1,accumulator=0,last=0,raf=0,disposed=false,fpsElapsed=0,fpsFrames=0,error=0;
 for(let k=-63;k<=64;k++){const o=document.createElement('option');o.value=k;o.textContent=(k>0?'+':'')+k;$('frequency').append(o);}$('frequency').value='1';
 function included(){return coefficients.slice(0,count);}
 function sync(){ $('pause').textContent=paused?'재생':'일시정지';$('pause').setAttribute('aria-pressed',paused);$('auto').setAttribute('aria-pressed',auto);$('view').setAttribute('aria-pressed',timeView);$('view').textContent=timeView?'복소평면 보기':'시간축 보기';$('count-label').textContent=`${count} / ${N}`;$('rmse').textContent=`RMSE ${error.toExponential(2)}`;$('axes').textContent=timeView?'x = Re(z) · y = Im(z) · z = 4t − 2 (표시 축척) / t: 0 → 1':'Re(z) → · Im(z) ↑ · z = 0 / 정규화 좌표';}
-function drawSpectrum(){const canvas=$('spectrum'),w=canvas.clientWidth,h=120,dpr=Math.min(devicePixelRatio||1,1.75);canvas.width=Math.round(w*dpr);canvas.height=h*dpr;const ctx=canvas.getContext('2d');ctx.scale(dpr,dpr);const left=34,right=w-12,base=93,peak=Math.max(...coefficients.map(c=>c.amplitude),.001);ctx.font='10px system-ui';ctx.fillStyle='#b1c5d6';ctx.fillText(peak.toFixed(2),0,20);ctx.fillText('0',18,base);const active=new Set(included().map(c=>c.k));for(const c of coefficients){const x=left+(c.k+63)/128*(right-left),height=c.amplitude/peak*72;ctx.fillStyle=active.has(c.k)?'#72e7d4':'#536476';ctx.fillRect(x,base-height,Math.max(1,(right-left)/128-.4),Math.max(1,height));if(c.k===selectedK){ctx.strokeStyle='#f4c58a';ctx.strokeRect(x-1,base-height-3,Math.max(3,(right-left)/128+1),height+5);}}ctx.fillStyle='#b1c5d6';for(const k of [-63,0,64])ctx.fillText(String(k),left+(k+63)/128*(right-left)-6,112);ctx.fillText('k',right,112);const c=coefficients.find(c=>c.k===selectedK);$('phase').textContent=`k = ${c.k} · |Cₖ| = ${c.amplitude.toFixed(5)} · φ = ${c.amplitude<1e-10?'미정 (진폭 ≈ 0)':c.phase.toFixed(3)+' rad'} · ${active.has(c.k)?'합성에 포함':'합성에서 제외'}`;}
-function rebuild(){t=0;accumulator=0;error=rmse(points,included());setPoints(original,[...points,points[0]].map((p,i)=>({...p,z:timeView?4*i/N-2:0})));setPoints(trace,Array.from({length:1025},(_,i)=>({...synthesize(included(),i/1024),z:timeView?4*i/1024-2:.008})));drawSpectrum();sync();pose();}
+function drawSpectrum(){const canvas=$('spectrum'),w=canvas.clientWidth,h=120,dpr=Math.min(devicePixelRatio||1,1.75);canvas.width=Math.round(w*dpr);canvas.height=h*dpr;const ctx=canvas.getContext('2d');ctx.scale(dpr,dpr);const left=34,right=w-12,base=93,peak=Math.max(...coefficients.map(c=>c.amplitude),.001);ctx.font='10px system-ui';ctx.fillStyle='#b1c5d6';ctx.fillText(peak.toFixed(2),0,20);ctx.fillText('0',18,base);const active=new Set(included().map(c=>c.k));for(const c of coefficients){const x=left+(c.k+63)/128*(right-left),height=c.amplitude/peak*72;ctx.fillStyle=active.has(c.k)?'#88aaff':'#536476';ctx.fillRect(x,base-height,Math.max(1,(right-left)/128-.4),Math.max(1,height));if(c.k===selectedK){ctx.strokeStyle='#ffca38';ctx.strokeRect(x-1,base-height-3,Math.max(3,(right-left)/128+1),height+5);}}ctx.fillStyle='#b1c5d6';for(const k of [-63,0,64])ctx.fillText(String(k),left+(k+63)/128*(right-left)-6,112);ctx.fillText('k',right,112);const c=coefficients.find(c=>c.k===selectedK);$('phase').textContent=`k = ${c.k} · |Cₖ| = ${c.amplitude.toFixed(5)} · φ = ${c.amplitude<1e-10?'미정 (진폭 ≈ 0)':c.phase.toFixed(3)+' rad'} · ${active.has(c.k)?'합성에 포함':'합성에서 제외'}`;}
+function rebuild(){
+  t=0;accumulator=0;
+  const components=included();
+  error=rmse(points,components);
+  setPoints(original,[...points,points[0]].map((p,i)=>({...p,z:timeView?4*i/N-2:0})));
+  const positions=new Float32Array((traceSegments+1)*3);
+  for(let i=0;i<=traceSegments;i++){
+    const fraction=i/traceSegments,{x,y}=synthesize(components,fraction);
+    positions.set([x,y,timeView?4*fraction-2:.008],i*3);
+  }
+  traceGeometry.dispose();
+  traceGeometry.setPositions(positions);
+  drawSpectrum();sync();pose();
+}
 function setCurve(next){points=next;coefficients=dft(points);rebuild();}
-function pose(){const z=timeView?4*t-2:.015;let x=0,y=0;const vertices=[];coefficients.forEach((c,i)=>{const ring=rings[i];ring.visible=i<count&&$('circles').checked;if(i>=count)return;ring.position.set(x,y,z);ring.scale.setScalar(c.amplitude);const a=TAU*c.k*t,dx=c.re*Math.cos(a)-c.im*Math.sin(a),dy=c.re*Math.sin(a)+c.im*Math.cos(a),nx=x+dx,ny=y+dy;vertices.push({x,y,z},{x:nx,y:ny,z});const length=Math.hypot(dx,dy),head=Math.min(.04,length*.28),ux=length?dx/length:0,uy=length?dy/length:0;vertices.push({x:nx,y:ny,z},{x:nx-head*ux+head*.45*uy,y:ny-head*uy-head*.45*ux,z},{x:nx,y:ny,z},{x:nx-head*ux-head*.45*uy,y:ny-head*uy+head*.45*ux,z});x=nx;y=ny;});setPoints(arrows,vertices);arrows.visible=$('vectors').checked;original.visible=$('original').checked;tip.position.set(x,y,z);trace.geometry.setDrawRange(0,Math.floor(t*1024)+1);grid.position.z=timeView?-2:0;axis.geometry.setDrawRange(0,timeView?6:4);$('clock').textContent=`t = ${t.toFixed(3)} · ${period}초`;
+function pose(){const z=timeView?4*t-2:.015;let x=0,y=0;const vertices=[];coefficients.forEach((c,i)=>{const ring=rings[i];ring.visible=i<count&&$('circles').checked;if(i>=count)return;ring.position.set(x,y,z);ring.scale.setScalar(c.amplitude);const a=TAU*c.k*t,dx=c.re*Math.cos(a)-c.im*Math.sin(a),dy=c.re*Math.sin(a)+c.im*Math.cos(a),nx=x+dx,ny=y+dy;vertices.push({x,y,z},{x:nx,y:ny,z});if(i<arms.length){
+  const arm=arms[i];arm.position.set((x+nx)/2,(y+ny)/2,z);
+  arm.rotation.z=Math.atan2(dy,dx);arm.scale.x=Math.hypot(dx,dy);
+}const length=Math.hypot(dx,dy),head=Math.min(.04,length*.28),ux=length?dx/length:0,uy=length?dy/length:0;vertices.push({x:nx,y:ny,z},{x:nx-head*ux+head*.45*uy,y:ny-head*uy-head*.45*ux,z},{x:nx,y:ny,z},{x:nx-head*ux-head*.45*uy,y:ny-head*uy+head*.45*ux,z});x=nx;y=ny;});setPoints(arrows,vertices);arrows.visible=$('vectors').checked;
+arms.forEach((arm,i)=>arm.visible=arrows.visible&&i<count&&arm.scale.x>.018);
+pivot.position.z=z+.025;pivot.visible=arrows.visible;
+plate.position.z=timeView?-2.072:-.072;original.visible=$('original').checked;tip.position.set(x,y,z);
+traceGeometry.instanceCount=Math.floor(t*traceSegments);
+trace.visible=traceGeometry.instanceCount>0&&(timeView||count>1);
+grid.position.z=timeView?-2:0;axis.geometry.setDrawRange(0,timeView?6:4);$('clock').textContent=`t = ${t.toFixed(3)} · ${period}초`;
 const aspect=camera.aspect,bound=Math.max(1.7,coefficients.slice(0,count).reduce((s,c)=>s+c.amplitude,0)+.2),distance=Math.max(6.4,bound/Math.tan(20*Math.PI/180)/Math.min(aspect,1))*1.14;const angle=.22+cameraTime*.15;camera.position.set(Math.sin(angle)*distance,timeView?distance*.4:distance*.16,Math.cos(angle)*distance);camera.lookAt(0,0,0);}
 function advance(dt){accumulator+=Math.min(Math.max(dt,0),.05)*speed;let steps=0;while(accumulator>=1/120&&steps<12){t=(t+1/120/period)%1;if(auto)cameraTime+=1/120;accumulator-=1/120;steps++;}if(steps===12)accumulator=0;}
 function animate(now){if(disposed)return;raf=requestAnimationFrame(animate);const elapsed=last?Math.max(0,(now-last)/1000):0;last=now;if(document.hidden)return;if(!paused)advance(elapsed);pose();renderer.render(scene,camera);fpsElapsed+=elapsed;fpsFrames++;if(fpsElapsed>=1){$('fps').textContent=`FPS · ${Math.round(fpsFrames/fpsElapsed)}`;fpsElapsed=0;fpsFrames=0;}}
 function resize(){const r=$('stage').getBoundingClientRect();renderer.setPixelRatio(Math.min(devicePixelRatio||1,1.75));renderer.setSize(r.width,r.height);camera.aspect=r.width/r.height;camera.updateProjectionMatrix();drawSpectrum();paintPad();pose();}
 listen($('pause'),'click',()=>{paused=!paused;last=0;sync();});listen($('reset'),'click',()=>{t=0;accumulator=0;cameraTime=0;pose();});listen($('step'),'click',()=>{paused=true;t=(t+1/N)%1;accumulator=0;sync();pose();});listen($('count'),'input',e=>{count=Number(e.target.value);rebuild();});listen($('preset'),'change',e=>{if(e.target.value!=='custom')setCurve(preset(e.target.value));});listen($('period'),'change',e=>{period=Number(e.target.value);});listen($('speed'),'change',e=>{speed=Number(e.target.value);});listen($('auto'),'click',()=>{auto=!auto;sync();});listen($('view'),'click',()=>{timeView=!timeView;const old=t;rebuild();t=old;pose();});listen($('frequency'),'change',e=>{selectedK=Number(e.target.value);drawSpectrum();});for(const id of ['circles','vectors','original'])listen($(id),'change',pose);
 const pad=$('pad'),padCtx=pad.getContext('2d');let drawing=[],pointer=null;
-function paintPad(){padCtx.clearRect(0,0,pad.width,pad.height);padCtx.strokeStyle='#76e4d6';padCtx.lineWidth=3;padCtx.beginPath();drawing.forEach((p,i)=>{const r=pad.getBoundingClientRect(),scale=Math.min(r.width,r.height);const x=pad.width/2+p.x*scale/r.width*pad.width/2,y=pad.height/2-p.y*scale/r.height*pad.height/2;i?padCtx.lineTo(x,y):padCtx.moveTo(x,y);});padCtx.stroke();}
+function paintPad(){padCtx.clearRect(0,0,pad.width,pad.height);padCtx.strokeStyle='#88aaff';padCtx.lineWidth=3;padCtx.beginPath();drawing.forEach((p,i)=>{const r=pad.getBoundingClientRect(),scale=Math.min(r.width,r.height);const x=pad.width/2+p.x*scale/r.width*pad.width/2,y=pad.height/2-p.y*scale/r.height*pad.height/2;i?padCtx.lineTo(x,y):padCtx.moveTo(x,y);});padCtx.stroke();}
 function addPoint(e){if(drawing.length>=2048)return;const r=pad.getBoundingClientRect(),scale=Math.min(r.width,r.height),x=2*(Math.max(0,Math.min(r.width,e.clientX-r.left))-r.width/2)/scale,y=2*(r.height/2-Math.max(0,Math.min(r.height,e.clientY-r.top)))/scale;drawing.push({x,y});paintPad();}
 listen(pad,'pointerdown',e=>{if(pointer!==null||e.button!==0)return;pointer=e.pointerId;drawing=[];pad.setPointerCapture(pointer);addPoint(e);});listen(pad,'pointermove',e=>{if(e.pointerId===pointer)addPoint(e);});listen(pad,'pointerup',e=>{if(e.pointerId!==pointer)return;addPoint(e);if(pad.hasPointerCapture(pointer))pad.releasePointerCapture(pointer);pointer=null;$('draw-status').textContent=`${drawing.length}점 입력 · 적용하면 끝과 시작을 연결합니다.`;});listen(pad,'pointercancel',()=>{pointer=null;drawing=[];paintPad();$('draw-status').textContent='입력이 취소되었습니다. 기존 합성 곡선은 유지합니다.';});listen(pad,'lostpointercapture',()=>{pointer=null;});listen($('clear'),'click',()=>{drawing=[];paintPad();$('draw-status').textContent='입력 패드를 지웠습니다. 기존 합성 곡선은 유지합니다.';});listen($('apply'),'click',()=>{try{const next=normalize(resample(drawing,N));setCurve(next);$('preset').value='custom';$('draw-status').textContent='폐곡선으로 연결하고 128개 표본으로 적용했습니다.';}catch(e){$('draw-status').textContent=e.message+' 기존 합성 곡선은 유지합니다.';}});
 listen(window,'resize',resize);listen(document,'visibilitychange',()=>{last=0;accumulator=0;fpsElapsed=0;fpsFrames=0;});listen(motion,'change',()=>{if(motion.matches){paused=true;auto=false;sync();}});
-function dispose(){if(disposed)return;disposed=true;cancelAnimationFrame(raf);controller.abort();geometries.forEach(g=>g.dispose());materials.forEach(m=>m.dispose());renderer.dispose();}
+function dispose(){if(disposed)return;disposed=true;cancelAnimationFrame(raf);controller.abort();geometries.forEach(g=>g.dispose());materials.forEach(m=>m.dispose());studio.dispose();renderer.dispose();}
 listen(renderer.domElement,'webglcontextlost',e=>{e.preventDefault();errorBox.hidden=false;errorBox.textContent='WebGL 연결이 중단되었습니다. 페이지를 새로고침해 주세요.';dispose();});listen(window,'pagehide',e=>{if(e.persisted){cancelAnimationFrame(raf);last=0;accumulator=0;}else dispose();});listen(window,'pageshow',e=>{if(e.persisted&&!disposed){cancelAnimationFrame(raf);last=0;raf=requestAnimationFrame(animate);}});
 // Test observability is read-only apart from explicit lifecycle/clock hooks.
 window.__fourier={state:()=>({t,paused,speed,period,auto,timeView,cameraTime,count,error,disposed,accumulator,drawingCount:drawing.length}),samples:()=>points.map(p=>({...p})),renderer,camera,scene,advance,dispose};

@@ -8,4 +8,4 @@ assert(residual<1e-8&&orthogonal<1e-8);const four=D.model([500,500,500,250],Arra
 function run(step,duration,zeta=.3){let y=initial;const force=t=>-.02*(10*Math.PI)**2*Math.sin(10*Math.PI*t);for(let i=0;i<Math.round(duration/step);i++)y=D.step(four,zeta,y,i*step,step,force);assert(y.every(Number.isFinite));return y;}
 const coarse=run(h,10),fine=run(h/2,10),reference=run(h/4,10);const norm=(a,b)=>Math.hypot(...a.map((x,i)=>x-b[i]));const convergence=norm(coarse,fine)/norm(fine,reference);assert(convergence>12&&convergence<20);for(const zeta of [0,.01,.3])run(h,120,zeta);
 console.log(JSON.stringify({frequency:m.modes[0].frequency,analyticMaxError:maxError,staticError,residual,orthogonal,maxOmega,energyDrift,convergence,coarseFine:norm(coarse,fine),longRun:'120 s / 5 Hz / 20 mm / minimum mass / maximum stiffness / zeta 0,.01,.3 finite'},null,2));
-fs.writeFileSync('/tmp/resonance-module.mjs',html.match(/<script type="module">([\s\S]*?)<\/script>/)[1]);
+fs.writeFileSync(require('node:path').join(require('node:os').tmpdir(), 'resonance-module.mjs'),html.match(/<script type="module">([\s\S]*?)<\/script>/)[1]);

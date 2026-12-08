@@ -106,11 +106,12 @@
   <footer class="scene-footer">
     <section class="controls" aria-label="장면 조작">
       <div class="control-row">
-        <button id="pause" type="button" aria-pressed="false">일시정지</button>
-        <label for="speed">배속 <select id="speed"><option value="0.25">0.25×</option><option value="1" selected>1×</option><option value="2">2×</option></select></label>
-        <button id="auto" type="button" aria-pressed="true">자동 카메라 켜짐</button>
-        <label for="exposure">노출 <input id="exposure" type="range" min="0.5" max="1.8" step="0.01" value="1.20"><output id="exposure-value" for="exposure">1.20</output></label>
+        <button disabled id="pause" type="button" aria-pressed="false">일시정지</button>
+        <label for="speed">배속 <select disabled id="speed"><option value="0.25">0.25×</option><option value="1" selected>1×</option><option value="2">2×</option></select></label>
+        <button disabled id="auto" type="button" aria-pressed="true">자동 카메라 켜짐</button>
+        <label for="exposure">노출 <input disabled id="exposure" type="range" min="0.5" max="1.8" step="0.01" value="1.20"><output id="exposure-value" for="exposure">1.20</output></label>
       </div>
+      <p id="startup-status" role="status">장면을 불러오는 중입니다.</p>
       <p id="scene-status" role="status" aria-live="polite"></p>
     </section>
   </footer>
@@ -153,7 +154,7 @@
     scene.background = new THREE.Color(0x111213);
     scene.fog = new THREE.FogExp2(0x111213, 0.022);
 
-    const camera = new THREE.PerspectiveCamera(55, window.innerWidth / window.innerHeight, 0.1, 150);
+    const camera = new THREE.PerspectiveCamera(60, window.innerWidth / window.innerHeight, 0.1, 150);
 
     const clock = new THREE.Clock();
     const cameraTarget = new THREE.Vector3(0, 0, 0);
@@ -222,7 +223,6 @@
       renderer.toneMappingExposure = Number(event.target.value);
       document.getElementById("exposure-value").value = renderer.toneMappingExposure.toFixed(2);
     }, { signal: uiEvents.signal });
-    syncControls();
 
 
     // 2. PROCEDURAL TEXTURE GENERATION
@@ -1445,11 +1445,13 @@
       stencilBuffer: false
     });
     const renderTargetB = renderTargetA.clone();
+    const portalBlue = new THREE.Color(0x1745ff);
+    const portalRed = new THREE.Color(0xff1127);
 
     const portalShaderA = new THREE.ShaderMaterial({
       uniforms: {
         tPortal: { value: renderTargetA.texture },
-        tintColor: { value: new THREE.Color(0x0088ff) }, // Blue
+        tintColor: { value: portalBlue },
         time: { value: 0 }
       },
       vertexShader: portalShader.vertexShader,
@@ -1459,7 +1461,7 @@
     const portalShaderB = new THREE.ShaderMaterial({
       uniforms: {
         tPortal: { value: renderTargetB.texture },
-        tintColor: { value: new THREE.Color(0xff5500) }, // Orange
+        tintColor: { value: portalRed },
         time: { value: 0 }
       },
       vertexShader: portalShader.vertexShader,
@@ -1503,7 +1505,7 @@
 
     const rimShaderMatA = new THREE.ShaderMaterial({
       uniforms: {
-        color: { value: new THREE.Color(0x0088ff) },
+        color: { value: portalBlue },
         time: { value: 0 }
       },
       vertexShader: portalRimShader.vertexShader,
@@ -1518,7 +1520,7 @@
 
     const rimShaderMatB = new THREE.ShaderMaterial({
       uniforms: {
-        color: { value: new THREE.Color(0xff5500) },
+        color: { value: portalRed },
         time: { value: 0 }
       },
       vertexShader: portalRimShader.vertexShader,
@@ -1587,11 +1589,13 @@
     });
     const floodMaterial = new THREE.ShaderMaterial({
       transparent:true, depthWrite:false, side:THREE.DoubleSide,
-      uniforms:{time:waterTime, centerA:{value:portalReflections[0].center}, normalA:{value:portalReflections[0].normal}, rightA:{value:portalReflections[0].right}, upA:{value:portalReflections[0].up}, centerB:{value:portalReflections[1].center}, normalB:{value:portalReflections[1].normal}, rightB:{value:portalReflections[1].right}, upB:{value:portalReflections[1].up}},
+      uniforms:{time:waterTime, blue:{value:portalBlue}, red:{value:portalRed},
+        centerA:{value:portalReflections[0].center}, normalA:{value:portalReflections[0].normal}, rightA:{value:portalReflections[0].right}, upA:{value:portalReflections[0].up},
+        centerB:{value:portalReflections[1].center}, normalB:{value:portalReflections[1].normal}, rightB:{value:portalReflections[1].right}, upB:{value:portalReflections[1].up}},
       vertexShader:`varying vec3 world; varying vec2 waterUv;
         void main(){waterUv=uv; world=(modelMatrix*vec4(position,1.)).xyz; gl_Position=projectionMatrix*viewMatrix*vec4(world,1.);}`,
       fragmentShader:`uniform float time; varying vec3 world; varying vec2 waterUv;
-        uniform vec3 centerA,normalA,rightA,upA,centerB,normalB,rightB,upB;
+        uniform vec3 blue,red,centerA,normalA,rightA,upA,centerB,normalB,rightB,upB;
         float ring(vec3 ray, vec3 center, vec3 normal, vec3 right, vec3 up){
           float denom=dot(ray,normal); if(abs(denom)<0.0001)return 0.;
           float t=dot(center-world,normal)/denom; if(t<0.)return 0.;
@@ -1607,12 +1611,14 @@
           vec3 n=normalize(vec3(0.016*sin(p.x*8.+time*1.3),1.,0.021*cos(p.y*11.-time)));
           vec3 incident=normalize(world-cameraPosition);
           vec3 ray=reflect(incident,n);
-          float fresnel=0.12+0.65*pow(clamp(1.-dot(-incident,n),0.,1.),3.);
+          float fresnel=pow(clamp(1.-dot(-incident,n),0.,1.),4.);
           float ripple=pow(0.5+0.5*sin(length(p-vec2(1.,-1.))*16.-time*2.),18.);
-          vec3 reflected=vec3(0.03,0.4,1.0)*ring(ray,centerA,normalA,rightA,upA)+vec3(1.,0.21,0.015)*ring(ray,centerB,normalB,rightB,upB);
-          vec3 color=vec3(0.025,0.065,0.073)+vec3(0.055,0.09,0.1)*fresnel+reflected*3.2;
-          color+=ripple*0.035;
-          gl_FragColor=vec4(color,edge*shoreline*(0.42+fresnel*0.45));
+          float ringA=ring(ray,centerA,normalA,rightA,upA);
+          float ringB=ring(ray,centerB,normalB,rightB,upB);
+          vec3 reflected=blue*ringA+red*ringB;
+          vec3 color=vec3(0.024,0.045,0.053)+vec3(0.055,0.09,0.1)*fresnel+reflected*3.2;
+          color+=ripple*0.025;
+          gl_FragColor=vec4(color,edge*shoreline*min(.86,.18+fresnel*.56+.46*max(ringA,ringB)));
           #include <tonemapping_fragment>
           #include <colorspace_fragment>
         }`
@@ -1645,7 +1651,7 @@
     });
     const causticWall=new THREE.Mesh(new THREE.PlaneGeometry(11,5),causticMaterial);
     causticWall.position.set(11.72,-1.1,-4);causticWall.rotation.y=-Math.PI/2;scene.add(causticWall);
-    const portalLights=[new THREE.PointLight(0x209bff,36,8,2),new THREE.PointLight(0xff6518,30,7,2)];
+    const portalLights=[new THREE.PointLight(0x224bff,36,8,2),new THREE.PointLight(0xff172b,30,7,2)];
     [portalGroupA,portalGroupB].forEach((group,i)=>{portalLights[i].position.copy(group.position).addScaledVector(portalReflections[i].normal,0.7);scene.add(portalLights[i]);});
 
     // The collapse reads from a broken skylight beam down to its matching fallen slab.
@@ -1855,8 +1861,8 @@
 
     // 10. AUTHORED CINEMATIC CAMERA PATHS
     const camPath = new THREE.CatmullRomCurve3([
-      new THREE.Vector3(-4.5, -1.8, 8.5),
-      new THREE.Vector3(-3.5, 0.5, 9.5),
+      new THREE.Vector3(2.8, -1.0, 14.8),
+      new THREE.Vector3(0.8, 0.5, 12.8),
       new THREE.Vector3(3.0, 2.0, 7.0),
       new THREE.Vector3(5.5, -0.5, -2.5),
       new THREE.Vector3(2.5, -2.0, -6.5),
@@ -1865,7 +1871,7 @@
     ], true);
 
     const targetPath = new THREE.CatmullRomCurve3([
-      new THREE.Vector3(5.5, -2.0, -4.0),
+      new THREE.Vector3(-2.0, -1.2, 0.0),
       new THREE.Vector3(0.0, 4.0, 0.0),
       new THREE.Vector3(0.0, 2.0, -14.0),
       new THREE.Vector3(7.8, -2.4, -5.2),
@@ -1873,6 +1879,19 @@
       new THREE.Vector3(2.0, -3.4, 0.0),
       new THREE.Vector3(-11.9, 0.0, 4.0)
     ], true);
+
+    const travelDuration = 40;
+    const portraitTarget = portalGroupB.position.clone().add(new THREE.Vector3(-1.8, -.4, 0));
+    const cameraAim = new THREE.Vector3();
+
+    function aimCamera(progress) {
+      // On narrow screens, frame the red portal and its reflection at the opening.
+      const portrait = 1 - THREE.MathUtils.smoothstep(camera.aspect, .48, 1.18);
+      const opening = 1 - THREE.MathUtils.smoothstep(Math.min(progress, 1 - progress), 0, .10);
+      cameraAim.copy(cameraTargetLag).lerp(portraitTarget, portrait * opening);
+      camera.lookAt(cameraAim);
+      camera.updateMatrixWorld();
+    }
 
     // GRAPHICS ENHANCEMENT LOOP 3: ATMOSPHERE + FINAL GRADE
     // 11. POST-PROCESSING COLOR GRADE AND COMPOSE
@@ -2113,8 +2132,7 @@
 
     
 
-function animate(now) {
-      animationId = requestAnimationFrame(animate);
+    function animate(now) {
       if (now === undefined) now = performance.now();
 
       if (lastFrameTime) {
@@ -2147,7 +2165,6 @@ function animate(now) {
 
       if (!cameraInitialized || (autoCamera && delta > 0)) {
         // Camera Traversal
-        const travelDuration = 40.0;
         const progress = (cameraTime / travelDuration) % 1.0;
   
         const camBase = camPath.getPointAt(progress);
@@ -2159,8 +2176,7 @@ function animate(now) {
         if (!cameraInitialized) cameraTargetLag.copy(cameraTarget);
         cameraTargetLag.lerp(cameraTarget, 1 - Math.pow(0.015, delta));
   
-        camera.lookAt(cameraTargetLag);
-        camera.updateMatrixWorld();
+        aimCamera(progress);
 
         cameraInitialized = true;
       }
@@ -2242,6 +2258,7 @@ function animate(now) {
       } else {
         renderer.render(scene, camera);
       }
+      animationId = requestAnimationFrame(animate);
     }
 
     // 14. RESIZE & DISPOSAL
@@ -2251,6 +2268,7 @@ function animate(now) {
       
       camera.aspect = width / height;
       camera.updateProjectionMatrix();
+      if (cameraInitialized) aimCamera((cameraTime / travelDuration) % 1.0);
       
       renderer.setSize(width, height);
       if (composer) {
@@ -2268,6 +2286,8 @@ function animate(now) {
 
     window.addEventListener("resize", resize);
     animate();
+    sceneStartup.ready();
+    syncControls();
 
     let disposed = false;
     function disposeMaterial(material) {
@@ -2292,8 +2312,6 @@ function animate(now) {
       const fpsElem = document.getElementById("fps-stats");
       if (fpsElem) fpsElem.remove();
 
-      window.removeEventListener("pagehide", disposeScene);
-      window.removeEventListener("unload", disposeScene);
       window.removeEventListener("resize", resize);
       cancelAnimationFrame(animationId);
 
@@ -2313,8 +2331,23 @@ function animate(now) {
       }
     }
 
-    window.addEventListener("pagehide", disposeScene);
-    window.addEventListener("unload", disposeScene);
+    window.addEventListener("pagehide", (event) => {
+      if (event.persisted) {
+        cancelAnimationFrame(animationId);
+        animationId = 0;
+      } else {
+        disposeScene();
+      }
+    }, { signal: uiEvents.signal });
+
+    window.addEventListener("pageshow", (event) => {
+      if (!event.persisted || animationId) return;
+      lastFrameTime = 0;
+      fpsResetState();
+      clock.getDelta();
+      animationId = requestAnimationFrame(animate);
+    }, { signal: uiEvents.signal });
   </script>
+  <script src="../shared/scene-startup.js"></script>
 </body>
 </html>
