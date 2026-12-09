@@ -21,7 +21,7 @@ function stageSize() {
 // Scene and renderer
 const renderer = new THREE.WebGLRenderer({
   antialias: true,
-  alpha: false,
+  alpha: true,
   depth: true,
   stencil: false,
   precision: "highp",
@@ -42,7 +42,6 @@ renderer.shadowMap.type = THREE.PCFShadowMap;
 stage.appendChild(renderer.domElement);
 
 const scene = new THREE.Scene();
-scene.background = new THREE.Color(0xf0e5d5);
 scene.fog = new THREE.FogExp2(0xf0e5d5, 0.006);
 
 const camera = new THREE.PerspectiveCamera(

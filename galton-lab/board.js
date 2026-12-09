@@ -27,7 +27,7 @@ function stageSize() {
 // Scene and renderer
 const renderer = new THREE.WebGLRenderer({
   antialias: true,
-  alpha: false,
+  alpha: true,
   depth: true,
   stencil: false,
   precision: "highp",
@@ -72,30 +72,6 @@ renderer.domElement.addEventListener("webglcontextrestored", () => {
 
 const scene = new THREE.Scene();
 
-function makeSceneBackgroundTexture() {
-  const canvas = document.createElement("canvas");
-  canvas.width = 1024;
-  canvas.height = 1365;
-  const context = canvas.getContext("2d");
-  const field = context.createRadialGradient(512, 500, 20, 512, 590, 790);
-  field.addColorStop(0, "#fffbef");
-  field.addColorStop(0.3, "#f3e6ce");
-  field.addColorStop(0.68, "#e1d2ba");
-  field.addColorStop(1, "#cdbda9");
-  context.fillStyle = field;
-  context.fillRect(0, 0, canvas.width, canvas.height);
-  const topGlow = context.createLinearGradient(0, 0, 0, canvas.height);
-  topGlow.addColorStop(0, "rgba(132, 173, 255, .1)");
-  topGlow.addColorStop(0.4, "rgba(0, 0, 0, 0)");
-  topGlow.addColorStop(1, "rgba(0, 0, 0, .18)");
-  context.fillStyle = topGlow;
-  context.fillRect(0, 0, canvas.width, canvas.height);
-  const texture = new THREE.CanvasTexture(canvas);
-  texture.colorSpace = THREE.SRGBColorSpace;
-  return texture;
-}
-
-scene.background = makeSceneBackgroundTexture();
 scene.fog = new THREE.FogExp2(0xe9ddca, 0.006);
 
 const camera = new THREE.PerspectiveCamera(

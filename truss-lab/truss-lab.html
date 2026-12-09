@@ -29,6 +29,7 @@ header,.controls,.stat{background-color:#102330}
 </style>
 <link rel="stylesheet" href="../shared/demo-ui.css">
 <script type="importmap">{"imports":{"three":"https://unpkg.com/three@0.183.0/build/three.module.js","three/addons/":"https://unpkg.com/three@0.183.0/examples/jsm/"}}</script>
+<link rel="stylesheet" href="../shared/lab-theme.css">
 </head>
 <body class="demo-ui demo-lab">
 <header><div><a href="../index.html">← 데모 갤러리</a><div class="eyebrow">STRUCTURES / EXPERIMENT 09</div><h1>트러스 하중 실험실</h1></div><p>하나의 힘이 구조를 통과하는 경로.<br>절점, 부재, 지점 사이의 평형을 살펴보세요.</p></header>
@@ -109,8 +110,8 @@ const $=id=>document.getElementById(id),errorBox=$('error');
 let cleanup=()=>{};
 try{
 const THREE=await import('three');
-const renderer=new THREE.WebGLRenderer({antialias:true,powerPreference:'low-power'});renderer.setPixelRatio(Math.min(devicePixelRatio||1,1.5));renderer.outputColorSpace=THREE.SRGBColorSpace;renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=1.25;$('stage').append(renderer.domElement);
-const scene=new THREE.Scene();scene.background=new THREE.Color(0x09141c);
+const renderer=new THREE.WebGLRenderer({antialias:true,alpha:true,powerPreference:'low-power'});renderer.setPixelRatio(Math.min(devicePixelRatio||1,1.5));renderer.outputColorSpace=THREE.SRGBColorSpace;renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=1.25;$('stage').append(renderer.domElement);
+const scene=new THREE.Scene();
 const camera=new THREE.PerspectiveCamera(39,1,.1,100),v=(x,y,z=0)=>new THREE.Vector3(x,y,z);
 scene.add(new THREE.HemisphereLight(0xc6eaff,0x1b2431,2.7));const light=new THREE.DirectionalLight(0xffffff,3);light.position.set(2,5,8);scene.add(light);
 const geometry=new THREE.CylinderGeometry(1,1,1,12),sphere=new THREE.SphereGeometry(1,16,10),box=new THREE.BoxGeometry(1,1,1),cone=new THREE.ConeGeometry(.25,.3,3);

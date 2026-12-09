@@ -1,0 +1,68 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>주사위 평균 실험실</title>
+<link rel="stylesheet" href="../shared/demo-ui.css">
+<link rel="stylesheet" href="../shared/probability-lab.css">
+<link rel="stylesheet" href="../shared/lab-theme.css">
+</head>
+<body class="demo-ui probability-lab">
+<main>
+<header>
+  <a href="../index.html">← 데모 갤러리</a>
+  <h1>주사위 평균 실험실</h1>
+  <p>한 주사위의 눈과 여러 주사위의 평균을 비교합니다.</p>
+</header>
+<div class="settings">
+  <label>표본당 주사위 수
+    <select id="size"><option>1</option><option>2</option><option selected>5</option><option>30</option></select>
+  </label>
+  <label><input id="normal" type="checkbox">정규근사 보기</label>
+</div>
+<div class="controls">
+  <button id="step" type="button">한 표본 뽑기</button>
+  <button id="batch" type="button">100표본 추가</button>
+  <button id="play" type="button" aria-pressed="false">자동 실행</button>
+  <button id="reset" type="button">초기화</button>
+</div>
+<p class="hint">주사위 수를 바꾸면 두 분포의 누적 기록이 초기화됩니다.</p>
+<div class="workspace" id="stage">
+<section aria-labelledby="observation-title">
+  <h2 id="observation-title">최근 표본</h2>
+  <div class="surface observation">
+    <p id="latest">아직 뽑은 표본이 없습니다.</p>
+    <ol class="dice" id="faces" aria-label="최근 표본의 주사위 눈"></ol>
+    <p id="reference" class="hint"></p>
+  </div>
+  <dl>
+    <div><dt>분포별 표본 수</dt><dd id="count">0</dd></div>
+    <div><dt>관측 평균</dt><dd id="mean">—</dd></div>
+    <div><dt>관측 표준편차</dt><dd id="deviation">—</dd></div>
+    <div><dt>이론 표준편차</dt><dd id="theory-deviation">—</dd></div>
+  </dl>
+</section>
+<section aria-labelledby="distribution-title">
+  <h2 id="distribution-title">표본평균의 분포</h2>
+  <p class="legend"><span><b>■</b> 관측</span><span><b class="theory">●</b> 정확한 이론값</span><span id="normal-legend" hidden>┄ 정규근사</span></p>
+  <div class="surface plots">
+    <figure><figcaption><h3>주사위 1개</h3></figcaption><svg id="baseline" viewBox="0 0 420 207" role="img" aria-label="주사위 한 개의 눈 분포"></svg></figure>
+    <figure><figcaption><h3 id="selected-title">주사위 5개의 평균</h3></figcaption><svg id="distribution" viewBox="0 0 420 207" role="img" aria-labelledby="selected-title"></svg></figure>
+  </div>
+  <p class="hint">가로축은 표본평균, 세로축은 표본 비율입니다.</p>
+  <details id="numbers"><summary>구간별 수치</summary>
+    <table>
+      <caption>표본평균 구간별 관측·이론 비율</caption>
+      <thead><tr><th rowspan="2" scope="col">구간 중심</th><th colspan="2" scope="colgroup">1개</th><th colspan="2" scope="colgroup" id="selected-column">5개</th></tr><tr><th scope="col">관측</th><th scope="col">이론</th><th scope="col">관측</th><th scope="col">이론</th></tr></thead>
+      <tbody id="values"></tbody>
+    </table>
+  </details>
+  <details class="knowledge"><summary>실험 이해하기</summary><p>공정한 주사위의 이론 평균은 3.5입니다. 독립적으로 던지는 주사위 수가 늘수록 표본평균의 표준편차는 1/√n에 비례해 줄고 분포는 정규분포에 가까워집니다. 각 점과 점선은 폭이 0.25인 해당 구간의 확률을 나타냅니다.</p></details>
+</section>
+</div>
+<noscript>실험을 실행하려면 JavaScript를 켜 주세요.</noscript>
+</main>
+<script type="module" src="lab.js"></script>
+</body>
+</html>

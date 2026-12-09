@@ -1,0 +1,47 @@
+.probability-lab {
+  margin: 0;
+  color: var(--ui-ink);
+  background: var(--ui-page);
+  font-size: 15px;
+}
+.probability-lab * { box-sizing: border-box; }
+.probability-lab main { width: min(1440px, 100%); margin: auto; padding: clamp(16px, 4vw, 54px); }
+.probability-lab header { border-bottom: 1px solid var(--ui-ink); padding-bottom: clamp(16px, 3vw, 34px); }
+.probability-lab header h1 { color: inherit; font-size: clamp(30px, 5vw, 62px); letter-spacing: -.055em; }
+.probability-lab p { margin: 8px 0; }
+.probability-lab h2 { margin: 0 0 12px; color: inherit; font-size: 19px; font-weight: 700; letter-spacing: -.03em; }
+.probability-lab h3 { margin: 0; font-size: 14px; }
+.probability-lab .controls, .probability-lab .settings { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; }
+.probability-lab .settings { gap: 12px 20px; margin: 16px 0 12px; }
+.probability-lab label { display: inline-flex; align-items: center; gap: 8px; }
+.probability-lab .controls { background: transparent; }
+.probability-lab input[type="checkbox"] { accent-color: var(--plot-theory); }
+.probability-lab .workspace { display: grid; grid-template-columns: minmax(0, .8fr) minmax(0, 1.6fr); gap: clamp(20px, 4vw, 48px); margin-top: 30px; }
+.probability-lab .workspace > section { min-width: 0; }
+.probability-lab .surface { background: var(--ui-surface); border-block: 1px solid var(--ui-line); padding: clamp(10px, 2vw, 20px); }
+.probability-lab .observation { min-height: 170px; }
+.probability-lab .plots { display: grid; gap: 10px; grid-template-columns: repeat(auto-fit, minmax(min(100%, 270px), 1fr)); }
+.probability-lab figure { margin: 0; min-width: 0; }
+.probability-lab svg { display: block; width: 100%; height: auto; overflow: visible; }
+.probability-lab svg text { fill: var(--ui-muted); font: 13px system-ui, sans-serif; }
+.probability-lab .gridline { stroke: var(--plot-grid); stroke-width: 1; }
+.probability-lab .observed { fill: var(--plot-observed); }
+.probability-lab .expected { fill: var(--plot-theory); }
+.probability-lab .approximation { fill: none; stroke: var(--ui-ink); stroke-width: 2; stroke-dasharray: 5 4; }
+.probability-lab .cursor { stroke: var(--ui-ink); stroke-width: 1.5; }
+.probability-lab .legend { display: flex; flex-wrap: wrap; gap: 8px 16px; margin: 0 0 12px; color: var(--ui-muted); font-size: 13px; }
+.probability-lab .legend b { color: var(--plot-observed); }
+.probability-lab .legend .theory { color: var(--plot-theory); }
+.probability-lab .dice { display: flex; flex-wrap: wrap; gap: 6px; padding: 0; margin: 12px 0; list-style: none; }
+.probability-lab .dice li { display: grid; place-items: center; width: 32px; height: 32px; color: var(--ui-page); background: var(--ui-ink); font-size: 24px; }
+.probability-lab .spoken-value { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+.probability-lab dl { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; margin: 18px 0; }
+.probability-lab dt, .probability-lab .hint { color: var(--ui-muted); font-size: 13px; }
+.probability-lab dd { margin: 4px 0 0; font-size: clamp(18px, 2.7vw, 32px); font-variant-numeric: tabular-nums; }
+.probability-lab details { margin-top: 16px; padding-top: 12px; border-top: 1px solid var(--ui-line); }
+.probability-lab summary { cursor: pointer; font-weight: 650; }
+.probability-lab table { width: 100%; margin: 12px 0; border-collapse: collapse; font-size: 13px; font-variant-numeric: tabular-nums; }
+.probability-lab caption { text-align: left; margin: 8px 0; }
+.probability-lab th, .probability-lab td { padding: 5px 2px; text-align: right; border-bottom: 1px solid var(--ui-line); }
+.probability-lab :focus-visible { outline-color: var(--plot-theory); }
+@media (max-width: 760px) { .probability-lab .workspace { grid-template-columns: 1fr; } }

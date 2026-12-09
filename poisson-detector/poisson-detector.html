@@ -1,0 +1,67 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>입자 검출기</title>
+<link rel="stylesheet" href="../shared/demo-ui.css">
+<link rel="stylesheet" href="../shared/probability-lab.css">
+<link rel="stylesheet" href="../shared/lab-theme.css">
+</head>
+<body class="demo-ui probability-lab">
+<main>
+<header>
+  <a href="../index.html">← 데모 갤러리</a>
+  <h1>입자 검출기</h1>
+  <p>입자가 도착한 순간을 기록하고, 같은 길이의 시간 구간마다 개수를 셉니다.</p>
+</header>
+<div class="settings">
+  <label>도착률 (개/초)
+    <select id="rate"><option>0.5</option><option>1</option><option selected>2</option><option>5</option></select>
+  </label>
+  <label>집계 구간 (초)
+    <select id="duration"><option>0.5</option><option selected>1</option><option>2</option></select>
+  </label>
+</div>
+<div class="controls">
+  <button id="step" type="button">한 구간 진행</button>
+  <button id="batch" type="button">100구간 추가</button>
+  <button id="play" type="button" aria-pressed="false">자동 실행</button>
+  <button id="reset" type="button">초기화</button>
+</div>
+<p class="hint">도착률이나 집계 구간을 바꾸면 누적 기록이 초기화됩니다.</p>
+<div class="workspace" id="stage">
+<section aria-labelledby="timeline-title">
+  <h2 id="timeline-title">검출 타임라인</h2>
+  <div class="surface observation">
+    <svg id="timeline" viewBox="0 0 420 108" role="img" aria-labelledby="timeline-title"></svg>
+    <p id="current">진행 중인 구간 · 0개</p>
+    <p id="recent" class="hint"></p>
+    <p class="hint">점은 입자의 도착 시각, 위 숫자는 완료된 구간의 검출 개수입니다.</p>
+  </div>
+  <dl>
+    <div><dt>완료된 구간</dt><dd id="count">0</dd></div>
+    <div><dt>관측 평균 (개/구간)</dt><dd id="mean">—</dd></div>
+    <div><dt>이론 평균 (개/구간)</dt><dd id="theory-mean">2</dd></div>
+    <div><dt>0개 검출 · 관측 / 이론</dt><dd id="zero">—</dd></div>
+  </dl>
+</section>
+<section aria-labelledby="distribution-title">
+  <h2 id="distribution-title">구간당 검출 개수의 분포</h2>
+  <p class="legend"><span><b>■</b> 관측</span><span><b class="theory">●</b> 포아송 이론값</span></p>
+  <div class="surface">
+    <svg id="distribution" viewBox="0 0 420 207" role="img" aria-labelledby="distribution-title"></svg>
+  </div>
+  <p class="hint">가로축은 검출 개수, 세로축은 완료된 구간의 비율입니다. 20개 이상은 마지막 막대에 합산합니다.</p>
+  <details id="numbers"><summary>검출 개수별 수치</summary>
+    <table><caption>완료된 구간의 검출 개수별 관측·이론 비율</caption>
+    <thead><tr><th scope="col">검출 개수</th><th scope="col">관측 구간 수</th><th scope="col">관측 비율</th><th scope="col">이론 비율</th></tr></thead><tbody id="values"></tbody></table>
+  </details>
+  <details class="knowledge"><summary>실험 이해하기</summary><p>일정한 평균 도착률로 무작위 도착하는 입자를 모형화합니다. 입자 사이의 대기 시간은 지수분포를 따르며, 구간당 검출 개수는 평균이 도착률 × 구간 길이인 포아송분포를 따릅니다. 빈 구간도 0개로 집계됩니다.</p></details>
+</section>
+</div>
+<noscript>실험을 실행하려면 JavaScript를 켜 주세요.</noscript>
+</main>
+<script type="module" src="lab.js"></script>
+</body>
+</html>

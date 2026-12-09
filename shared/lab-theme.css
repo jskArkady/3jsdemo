@@ -1,0 +1,72 @@
+/* All experiment pages follow the system scheme, including native controls. */
+:root {
+  color-scheme: light;
+  --ui-page: #fff;
+  --ui-ink: #000;
+  --ui-muted: #404040;
+  --ui-line: #777;
+  --ui-link: #00f;
+  --ui-danger: #b00000;
+  --plot-theory: #00f;
+  --plot-grid: #ccc;
+  --ui-accent: #00f;
+  --ui-accent-hover: #00f;
+  --ui-highlight: #f00;
+  --plot-observed: #f00;
+  --ui-surface: var(--ui-page);
+  --ui-raised: var(--ui-page);
+  background: var(--ui-page);
+  color: var(--ui-ink);
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    color-scheme: dark;
+    --ui-page: #000;
+    --ui-ink: #fff;
+    --ui-muted: #c4c4c4;
+    --ui-line: #777;
+    --ui-link: #ff0;
+    --ui-danger: #ff6868;
+    --plot-theory: #ff0;
+    --plot-grid: #404040;
+  }
+}
+body.demo-ui {
+  background: var(--ui-page);
+  color: var(--ui-ink);
+}
+.demo-ui :is(#stage, .scene-wrap, header, #legend, .controls, .panel, #readout) {
+  background: var(--ui-surface);
+  color: var(--ui-ink);
+}
+.demo-ui :is(.readout, .phase, .formula, .legend, .scene-caption, .scene-note, .scene-top, #displayNote, #modes) {
+  color: var(--ui-ink);
+}
+.demo-ui :is(.legend, .scene-caption, .scene-note, .scene-top) {
+  background-color: var(--ui-surface);
+}
+.demo-ui :is(button, select):hover:not(:disabled) {
+  background: var(--ui-ink);
+  color: var(--ui-page);
+}
+.demo-ui :is(#step, button[aria-pressed="true"]) {
+  border-color: var(--ui-ink);
+  background-color: var(--ui-accent);
+  color: #fff;
+}
+.demo-ui :focus-visible { outline-color: var(--ui-link); }
+.demo-ui #error { background: var(--ui-surface); border-color: var(--ui-danger); }
+.demo-lab :is(.overlay, .scene-heading > *, footer, .keys .white) {
+  color: var(--ui-ink);
+}
+.demo-lab :is(.overlay, .scene-heading > *) { background-color: var(--ui-surface); }
+.demo-lab #stage .overlay, .demo-lab #stage .overlay #fps { color: var(--ui-ink); }
+.demo-lab .vector-key { color: #ffadb1; }
+@media (prefers-color-scheme: light) {
+  .demo-lab :is(span.gold, span.amber, #legend .b) { color: #795000; }
+  .demo-lab :is(span.teal, span.cyan, #legend .a) { color: #00645f; }
+  .demo-lab .pink { color: #98175a; }
+  .demo-lab .ghost { color: var(--ui-muted); }
+  .demo-lab .scene-wrap .legend b { color: #00f; }
+  .demo-lab .vector-key { color: #b00000; }
+}

@@ -23,6 +23,7 @@
 <style>#stage .legend [hidden]{display:none}#stage .overlay,#stage .legend{color:#292c30}#stage #fps{color:inherit}#stage.dark .overlay,#stage.dark .legend{color:#dde7ff}.keys .cyan{color:#ff7581}.keys .amber{color:#88aaff}</style>
 <link rel="stylesheet" href="../shared/demo-ui.css">
 <script type="importmap">{"imports":{"three":"https://unpkg.com/three@0.183.0/build/three.module.js","three/addons/":"https://unpkg.com/three@0.183.0/examples/jsm/"}}</script>
+<link rel="stylesheet" href="../shared/lab-theme.css">
 </head><body class="demo-ui demo-lab">
 <header><a href="../index.html">← 데모 갤러리</a><div class="eyebrow">WAVE LAB / 02 · SUPERPOSITION</div><h1>파동 간섭 수조</h1><p>두 개의 파원이 만드는 보강과 상쇄. 탐침의 파형을 수면의 무늬와 비교하세요.</p></header>
 <main><section class="experiment" aria-label="파동 관측"><div id="stage" role="img" aria-label="8×6미터 수조, 빨간 파원 1과 파란 파원 2의 간섭 수면"><div class="overlay"><span>LINEAR WAVE FIELD<br><span id="clock">t = 0.00 s</span><br><span id="wavelength"></span></span><span id="fps">FPS · 준비 중</span></div><div class="legend"><span id="legendTitle">순간 변위 h · 높이 6배 확대</span><div class="gradient" id="gradient"></div><small><span id="legendMin">−0.20 m</span><span id="legendMax">+0.20 m</span></small></div></div><div class="chart"><h2>탐침 변위 · m / 최근 10 s</h2><div class="keys"><span class="cyan">h₁</span><span class="amber">h₂</span><span class="white">합 h</span></div><canvas id="graph" role="img" aria-label="최근 10초의 파원별 변위와 합 변위 그래프"></canvas></div></section>
@@ -154,7 +155,6 @@ mesh(new THREE.PlaneGeometry(8,6,160,120),waterMaterial);
 function updateFinish(){
   const dark=$('finish').value==='glass';
   $('stage').classList.toggle('dark',dark);
-  scene.background=new THREE.Color(dark?0x101a2b:0xeee3d4);
   edge.color.setHex(dark?0x7991ad:0xd3cfc6);
   glass.color.setHex(dark?0xaacbff:0xe1f2ff);
   glass.opacity=dark ? .065 : .13;
@@ -175,7 +175,8 @@ function syncUI(){for(const [id,key,unit,digits] of [['frequency','frequency',' 
 $('gradient').hidden=surface;$('legendMin').parentElement.hidden=surface;
 if(surface)$('legendTitle').textContent='투명 수면 · 높이 6배 확대';
 updateRuler();}
-function drawGraph(){const canvas=$('graph'),ctx=canvas.getContext('2d'),w=canvas.clientWidth,h=canvas.clientHeight,dpr=Math.min(devicePixelRatio,1.5);if(canvas.width!==Math.round(w*dpr)||canvas.height!==Math.round(h*dpr)){canvas.width=Math.round(w*dpr);canvas.height=Math.round(h*dpr);}ctx.setTransform(dpr,0,0,dpr,0,0);ctx.clearRect(0,0,w,h);const left=39,right=w-8,top=21,bottom=h-22,y=v=>top+(1-v/.2)*(bottom-top)/2,x=t=>left+(t-(p.time-10))/10*(right-left);ctx.font='10px system-ui';ctx.fillStyle='#adbfca';for(const value of [-.2,0,.2]){ctx.strokeStyle='#304654';ctx.beginPath();ctx.moveTo(left,y(value));ctx.lineTo(right,y(value));ctx.stroke();ctx.fillText(value.toFixed(1),3,y(value)+3);}ctx.fillText('m',4,9);ctx.fillText('−10 s',left,bottom+17);ctx.fillText('현재',right-23,bottom+17);for(const [key,color] of [['h1','#ff7581'],['h2','#88aaff'],['h','#ffffff']]){ctx.strokeStyle=color;ctx.lineWidth=key==='h'?1.8:1;ctx.beginPath();history.forEach((s,i)=>{if(i===0)ctx.moveTo(x(s.t),y(s[key]));else ctx.lineTo(x(s.t),y(s[key]));});ctx.stroke();}}
+function drawGraph(){const canvas=$('graph'),ctx=canvas.getContext('2d'),w=canvas.clientWidth,h=canvas.clientHeight,dpr=Math.min(devicePixelRatio,1.5);if(canvas.width!==Math.round(w*dpr)||canvas.height!==Math.round(h*dpr)){canvas.width=Math.round(w*dpr);canvas.height=Math.round(h*dpr);}ctx.setTransform(dpr,0,0,dpr,0,0);ctx.clearRect(0,0,w,h);const left=39,right=w-8,top=21,bottom=h-22,y=v=>top+(1-v/.2)*(bottom-top)/2,x=t=>left+(t-(p.time-10))/10*(right-left);ctx.font='10px system-ui';ctx.fillStyle='currentColor';for(const value of [-.2,0,.2]){ctx.strokeStyle='#304654';ctx.beginPath();ctx.moveTo(left,y(value));ctx.lineTo(right,y(value));ctx.stroke();ctx.fillText(value.toFixed(1),3,y(value)+3);}ctx.fillText('m',4,9);ctx.fillText('−10 s',left,bottom+17);ctx.fillText('현재',right-23,bottom+17);for(const [key,color] of [['h1','#ff7581'],['h2','#88aaff'],['h','#ffffff']]){ctx.strokeStyle=color;ctx.lineWidth=key==='h'?1.8:1;ctx.beginPath();history.forEach((s,i)=>{if(i===0)ctx.moveTo(x(s.t),y(s[key]));else ctx.lineTo(x(s.t),y(s[key]));});ctx.stroke();}}
+listen(matchMedia('(prefers-color-scheme: dark)'),'change',drawGraph);
 function resize(){const w=$('stage').clientWidth,h=$('stage').clientHeight;renderer.setSize(w,h);const aspect=w/h,halfHeight=Math.max(view==='top'?3.7:4.2,5.5/aspect);camera.left=-halfHeight*aspect;camera.right=halfHeight*aspect;camera.top=halfHeight;camera.bottom=-halfHeight;camera.near=.1;camera.far=80;if(view==='top'){camera.position.set(0,15,0);camera.up.set(0,0,-1);}else{camera.position.set(9,11,12);camera.up.set(0,1,0);}camera.lookAt(0,0,0);camera.updateProjectionMatrix();}
 function tick(dt){if(paused)return;accumulator+=Math.min(Math.max(dt,0),.05)*speed;let steps=0;while(accumulator>=DT&&steps<24){advance(p,DT);sampleHistory();accumulator-=DT;steps++;}if(steps===24)accumulator=0;}
 function render(){pose();renderer.render(scene,camera);drawGraph();}
