@@ -23,6 +23,11 @@
 <header><div><a href="../index.html">← 데모 갤러리</a><h1>전자기 유도 발전기</h1><div class="eyebrow">06 / ELECTROMAGNETIC INDUCTION</div><p>회전하는 면에서 교류가 태어나는 순간. 자세 → 선속 → 전압 → 전류.</p></div><div class="badge">INDUCTION LAB<br><span id="fps">FPS · 준비 중</span><br>이상적 순저항 발전기</div></header>
 <main><div class="display"><section class="panel" id="stage" role="img" aria-label="두 자극 사이 회전 코일과 청록색 법선, 균일 자기장, 외부 구동축과 저항 부하"><div class="scene-top" id="angle">θ = 0°</div><div class="scene-note">청록 n̂ · 파랑 B · 황금 코일 / +전류: n̂ 쪽에서 반시계 방향<br>권선·배선 형상 축약 · 물체 크기는 표시 축척</div></section><section class="panel graphs"><h2>시간에 따른 응답 · 최근 4초</h2><canvas id="plot" role="img" aria-label="시간 초 축에서 선속 Wb, 전압 V, 전류 A의 세 개 그래프. 선속과 전압은 사분 주기 차이, 전압과 전류는 동상."></canvas><div id="values"></div><p>각 축의 ±범위와 0선 표시 · 전압과 전류는 동상</p></section></div>
 <section class="panel controls" aria-label="실험 조작">
+<div class="experiment-comparison" data-control="rpm" data-increment="30" data-unit="rpm" hidden>
+<h2>코일 회전속도 비교</h2>
+<p>회전속도를 바꾸며 유도 기전력 그래프의 주기와 진폭을 비교하세요.</p>
+</div>
+
 <details class="knowledge" id="experiment-knowledge">
 <summary>실험 이해하기 · 원리와 관찰</summary>
 <h3>핵심 원리</h3><p>코일을 통과하는 자기선속이 변하면 유도전압이 생깁니다. 중요한 것은 선속의 크기 자체가 아니라 시간에 따른 변화율입니다. 렌츠 법칙의 음수 부호는 유도 효과가 원래 선속의 변화를 방해하는 방향임을 나타냅니다.</p>
@@ -48,6 +53,8 @@ const Induction = (()=>{
 })();
 </script>
 <script type="module">
+const { setupComparison } = await import("../shared/experiment-comparison.js");
+let refreshComparison;
 const $=id=>document.getElementById(id);let cleanup=()=>{};
 try{
 const THREE=await import('three'),{sample,advance,H,TAU}=Induction;
@@ -81,7 +88,7 @@ const history=[],controller=new AbortController(),listen=(el,event,fn)=>el.addEv
 function record(){history.push({t:time,...sample(p,theta)});if(history.length>961)history.shift();}
 function clearHistory(){history.length=0;time=0;acc=0;record();}
 function scales(){const s=sample(p,theta);return [Math.max(.001,p.B*p.A)*1.15,Math.max(.1,s.peak)*1.15,Math.max(.001,s.peak/p.R)*1.15];}
-function syncUI(){for(const id of ['rpm','B','N','A','R']){$(id).value=p[id];$(id+'Out').textContent=({rpm:p.rpm+' rpm',B:p.B.toFixed(2)+' T',N:p.N+' 회',A:p.A.toFixed(3)+' m²',R:p.R+' Ω'})[id];}$('pause').textContent=paused?'재생':'일시정지';$('pause').setAttribute('aria-pressed',paused);$('step').disabled=!paused;$('auto').setAttribute('aria-pressed',auto);$('polarity').setAttribute('aria-pressed',p.polarity<0);$('axes').setAttribute('aria-pressed',!!fixed);$('status').textContent=(paused?'일시정지':'운전 중')+' · '+(p.polarity>0?'B: +z 방향':'B: −z 방향')+' · '+(fixed?'그래프 축 고정 (범위 초과 시 잘림)':'그래프 축 자동');}
+function syncUI(){for(const id of ['rpm','B','N','A','R']){$(id).value=p[id];$(id+'Out').textContent=({rpm:p.rpm+' rpm',B:p.B.toFixed(2)+' T',N:p.N+' 회',A:p.A.toFixed(3)+' m²',R:p.R+' Ω'})[id];}refreshComparison?.();$('pause').textContent=paused?'재생':'일시정지';$('pause').setAttribute('aria-pressed',paused);$('step').disabled=!paused;$('auto').setAttribute('aria-pressed',auto);$('polarity').setAttribute('aria-pressed',p.polarity<0);$('axes').setAttribute('aria-pressed',!!fixed);$('status').textContent=(paused?'일시정지':'운전 중')+' · '+(p.polarity>0?'B: +z 방향':'B: −z 방향')+' · '+(fixed?'그래프 축 고정 (범위 초과 시 잘림)':'그래프 축 자동');}
 function tick(){theta=advance(theta,p.rpm,H);time+=H;record();}
 function reset(){p={...defaults};theta=0;camTime=0;speed=1;$('speed').value='1';$('preset').value='slow';clearHistory();syncUI();}
 listen($('pause'),'click',()=>{paused=!paused;acc=0;last=0;syncUI();});listen($('reset'),'click',reset);listen($('step'),'click',()=>{if(paused){for(let i=0;i<4;i++)tick();}});listen($('speed'),'change',e=>speed=+e.target.value);
@@ -105,5 +112,17 @@ function dispose(){if(disposed)return;disposed=true;cancelAnimationFrame(raf);co
 cleanup=dispose;listen(document,'visibilitychange',()=>{last=0;acc=0;});listen(window,'pagehide',e=>{if(e.persisted){suspended=true;cancelAnimationFrame(raf);last=0;acc=0;}else dispose();});listen(window,'pageshow',e=>{if(e.persisted&&!disposed){suspended=false;last=0;raf=requestAnimationFrame(animate);}});listen(renderer.domElement,'webglcontextlost',e=>{e.preventDefault();$('error').hidden=false;$('error').textContent='WebGL 연결이 끊겼습니다. 페이지를 새로고침해 다시 시작하세요.';dispose();});
 clearHistory();syncUI();resize();pose();raf=requestAnimationFrame(animate);
 // TEST_HOOK
+refreshComparison = setupComparison({
+  title: '유도 기전력 (V)',
+  xLabel: '시작 후 시간 (s)',
+  dependencies: () => [p.rpm, p.N, p.B, p.A, p.polarity],
+  series(value) {
+    const params = { ...p, rpm: value };
+    return Array.from({ length: 161 }, (_, i) => {
+      const time = i / 40;
+      return [time, sample(params, advance(0, value, time)).e];
+    });
+  }
+});
 }catch(error){cleanup();$('error').hidden=false;$('error').textContent='3D 장면을 시작하지 못했습니다. 인터넷/CDN 연결과 WebGL 지원을 확인한 뒤 새로고침하세요. '+error.message;}
 </script></body></html>

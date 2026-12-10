@@ -26,6 +26,11 @@
 <header><a href="../index.html">← 데모 갤러리</a><div class="eyebrow">MATHEMATICS / SPACE LAB 04</div><h1>선형변환 공간 실험실</h1><p>행렬의 세 열이 기저를 옮기면,<br>공간 전체가 함께 변합니다.</p></header>
 <div id="stage" role="img" aria-label="원본과 변환된 격자, 단위구와 단위 정육면체. 기저 x는 빨강, y는 초록, z는 파랑."><div id="labels"></div><div id="legend"><span class="ghost">회색 · 원본</span> / <span class="teal">청록 · 변환</span><br><span class="amber">금색 · 타원체 주축</span> / <span class="pink">분홍 · 대칭 고유축</span><br>x 빨강 · y 초록 · z 파랑 / 원점의 흰 점은 고정<br><span id="fps">FPS · 준비 중</span></div></div>
 <aside aria-label="변환 조작">
+<div class="experiment-comparison" data-control="progress" data-increment="0.25" data-unit="" hidden>
+<h2>보간 계수 u 비교</h2>
+<p>u를 낮추며 변환된 격자가 원본 격자에 가까워지는 모습을 보세요.</p>
+</div>
+
 <details class="knowledge" id="experiment-knowledge">
 <summary>실험 이해하기 · 원리와 관찰</summary>
 <h3>핵심 원리</h3><p>선형변환은 벡터의 덧셈과 상수배를 보존합니다. 따라서 세 기저 벡터가 어디로 이동하는지만 알면 공간의 모든 점이 어디로 가는지 정해집니다. 열벡터 규약에서는 행렬의 각 열이 변환된 x·y·z 기저입니다.</p>
@@ -85,6 +90,8 @@ return {I,apply,det,ata,mix,jacobi,analyze,parse,presets};
 })();
 </script>
 <script type="module">
+const { setupComparison } = await import("../shared/experiment-comparison.js");
+let refreshComparison;
 const $=id=>document.getElementById(id),error=$('error');
 let cleanup=()=>{};
 try {
@@ -114,7 +121,7 @@ try {
  updateLine(principal,analysis.principal.flatMap(p=>[p.map(v=>-v),p]));if(analysis.eigen)updateLine(eigen,analysis.eigen.vectors.flatMap(p=>[p.map(v=>-1.25*v),p.map(v=>1.25*v)]));
  $('eigen').disabled=!analysis.symmetric;$('det').textContent=fmtDet(analysis);$('volume').textContent=fmtDet(analysis,true);$('rank').textContent=analysis.rank;$('orientation').textContent=analysis.rank<3?'차원 축소':analysis.detSign<0?'방향 반전':'방향 유지';$('singular').textContent=`특이값 σ = ${analysis.sigma.map(fmt).join(' / ')}${analysis.repeatedSigma?' · 중복 주축 방향은 유일하지 않음':''}`;
  $('eigen-info').textContent=analysis.symmetric?`대칭 고유값 λ = ${analysis.eigen.values.map(fmt).join(' / ')}${analysis.repeatedEigen?' · 중복 고유축 방향은 유일하지 않음':''}`:'이 보기의 고유벡터 표시는 대칭 행렬에서 지원합니다.';
- $('current').textContent=[0,1,2].map(i=>current.slice(3*i,3*i+3).map(x=>fmt(x).padStart(8)).join(' ')).join('\n');$('progress').value=u;$('u-value').value=u.toFixed(3);layers(); }
+ $('current').textContent=[0,1,2].map(i=>current.slice(3*i,3*i+3).map(x=>fmt(x).padStart(8)).join(' ')).join('\n');$('progress').value=u;refreshComparison?.();$('u-value').value=u.toFixed(3);layers(); }
  function writeInputs(){inputs.forEach((input,i)=>input.value=target[i]);}
  function commit(a){target=a.slice();u=1;direction=-1;playing=false;writeInputs();$('input-error').textContent='';update();sync();}
  on($('apply'),'click',()=>{try{const a=M.parse(inputs.map(input=>input.value));$('preset').value='custom';commit(a);}catch(e){$('input-error').textContent=e.message;}});
@@ -139,5 +146,13 @@ try {
  // Read-only snapshot plus explicit cleanup used by the local verification harness.
  window.linearLab={getState:()=>({u,target:target.slice(),current:current.slice(),analysis,playing,auto,view,angle,disposed,suspended,camera:camera.position.toArray(),far:camera.far,basis: basis.map(b=>Array.from(b.result.geometry.attributes.position.array)),visible:{eigen:eigen.visible,principal:principal.visible},finite:[...geometries].every(g=>Array.from(g.attributes.position.array).every(Number.isFinite))}),dispose};
  writeInputs();resize();update();sync();raf=requestAnimationFrame(animate);
+refreshComparison = setupComparison({
+  title: '행렬 성분 · 행 순서',
+  xLabel: '성분 번호 (1–9)',
+  dependencies: () => [target, u],
+  series(value) {
+    return M.mix(target, value).map((entry, i) => [i + 1, entry]);
+  }
+});
 }catch(e){cleanup();error.hidden=false;error.textContent='장면을 시작하지 못했습니다. 인터넷/CDN 연결과 WebGL 지원을 확인한 뒤 새로고침해 주세요. '+e.message;console.error(e);}
 </script></body></html>

@@ -25,6 +25,11 @@
 <div class="cards"><div class="metric"><span>위치 x / m</span><strong id="position">0.000</strong></div><div class="metric"><span>오차 r − x / m</span><strong id="errval">0.000</strong></div><div class="metric"><span>제어력 u / N</span><strong id="force">0.000</strong></div></div>
 <div class="panel charts"><div class="chart-title"><span class="gold">목표 r</span> · <span class="teal">실제 x</span> / m · 최근 20초</div><canvas id="positionChart" aria-label="목표와 실제 위치의 시간 그래프"></canvas><div class="chart-title"><span class="teal">제어력 u</span> · <span class="pink">외란 d</span> / N · 점선 ±힘 제한</div><canvas id="forceChart" aria-label="제어력과 외란의 시간 그래프"></canvas><p id="summary"></p><p id="settle"></p></div>
 </section><aside class="panel controls">
+<div class="experiment-comparison" data-control="kp" data-increment="4" data-unit="N/m" hidden>
+<h2>비례 이득 Kp 비교</h2>
+<p>같은 목표 위치에서 위치 응답의 상승 속도와 오버슈트를 비교하세요.</p>
+</div>
+
 <details class="knowledge" id="experiment-knowledge">
 <summary>실험 이해하기 · 원리와 관찰</summary>
 <h3>핵심 원리</h3><p>피드백 제어는 목표 위치와 측정 위치의 차이를 이용해 힘을 조절합니다. P는 현재 오차에 반응하고, I는 누적된 오차를 보상하며, D는 빠른 움직임을 억제하는 역할을 합니다. 세 값을 크게 하기만 하면 좋아지는 것은 아니며 응답 속도·진동·힘 제한 사이의 균형이 필요합니다.</p>
@@ -69,6 +74,8 @@ const PID = (()=>{
 })();
 </script>
 <script type="module">
+const { setupComparison } = await import("../shared/experiment-comparison.js");
+let refreshComparison;
 const $=id=>document.getElementById(id);let cleanup=()=>{};
 try{
 const THREE=await import('three');
@@ -83,7 +90,7 @@ const cart=new THREE.Group();scene.add(cart);box(0,.22,0,.48,.26,.65,teal,cart);
 const ghost=box(1,.22,0,.5,.28,.68,gold);const forceArrow=new THREE.ArrowHelper(new THREE.Vector3(1,0,0),new THREE.Vector3(),.5,0x61e5d1,.11,.08);const disturbanceArrow=new THREE.ArrowHelper(new THREE.Vector3(1,0,0),new THREE.Vector3(),.5,0xff83a4,.1,.075);scene.add(forceArrow,disturbanceArrow);
 const motion=matchMedia('(prefers-reduced-motion: reduce)'),controller=new AbortController(),listen=(el,event,fn)=>el.addEventListener(event,fn,{signal:controller.signal});
 let p={...PID.defaults},s=PID.state(),metrics=PID.metric(s,p),history=[],paused=motion.matches,auto=false,view='oblique',speed=1,acc=0,last=0,raf=0,disposed=false,pulseLeft=0,cameraTime=0,stopped=false,frames=0,fpsTime=0,uiTime=0,samples=0;
-function sync(){for(const id of ['kp','ki','kd','mass','drag','target','limit']){$(id).value=p[id];$(id+'Out').value=Number(p[id]).toFixed(id==='target'?2:1);} $('pause').textContent=paused?'재생':'일시정지';$('pause').setAttribute('aria-pressed',paused);$('step').disabled=!paused||stopped;$('pause').disabled=stopped;$('aw').setAttribute('aria-pressed',p.aw);$('aw').textContent='Anti-windup '+(p.aw?'ON':'OFF');$('auto').setAttribute('aria-pressed',auto);for(const v of ['front','oblique'])$(v).setAttribute('aria-pressed',view===v);$('mode').value=p.mode;$('status').textContent=stopped?'표시 범위 초과 또는 비정상 수치 — 초기화하세요.':(paused?'일시정지':'실행 중')+' · dt = 5 ms'+(pulseLeft>0?' · 외란 예약/진행 중':'');}
+function sync(){for(const id of ['kp','ki','kd','mass','drag','target','limit']){$(id).value=p[id];$(id+'Out').value=Number(p[id]).toFixed(id==='target'?2:1);}refreshComparison?.(); $('pause').textContent=paused?'재생':'일시정지';$('pause').setAttribute('aria-pressed',paused);$('step').disabled=!paused||stopped;$('pause').disabled=stopped;$('aw').setAttribute('aria-pressed',p.aw);$('aw').textContent='Anti-windup '+(p.aw?'ON':'OFF');$('auto').setAttribute('aria-pressed',auto);for(const v of ['front','oblique'])$(v).setAttribute('aria-pressed',view===v);$('mode').value=p.mode;$('status').textContent=stopped?'표시 범위 초과 또는 비정상 수치 — 초기화하세요.':(paused?'일시정지':'실행 중')+' · dt = 5 ms'+(pulseLeft>0?' · 외란 예약/진행 중':'');}
 function segment(){s.I=0;metrics=PID.metric(s,p);history=[];samples=0;s.r=PID.reference(p,s.t);sync();paint();}
 function reset(){s=PID.state();s.r=PID.reference(p,0);metrics=PID.metric(s,p);history=[];samples=0;pulseLeft=0;acc=0;stopped=false;sync();paint();}
 function tick(){if(stopped)return;const d=pulseLeft>0?2:0;if(pulseLeft>0)pulseLeft--;PID.advance(s,p,PID.DT,d);PID.measure(metrics,s,p);if(!PID.valid(s)){stopped=true;paused=true;sync();}if(++samples%5===0){history.push({t:s.t,x:s.x,r:s.r,u:s.u,d:s.d});if(history.length>801)history.shift();}if(pulseLeft===0&&d!==0)sync();}
@@ -104,5 +111,21 @@ listen(window,'resize',resize);listen(document,'visibilitychange',()=>{last=0;ac
 // A compact read-only diagnostic surface plus disposal supports reproducible lifecycle checks.
 window.pidDemo={snapshot:()=>({s:{...s},p:{...p},paused,auto,cameraTime,pulseLeft,disposed,stopped,history:history.length,frames:renderer.info.render.frame,camera:camera.position.toArray()}),dispose};
 reset();resize();pose();raf=requestAnimationFrame(animate);
+refreshComparison = setupComparison({
+  title: '무외란 위치 응답 (m)',
+  xLabel: '시작 후 시간 (s)',
+  dependencies: () => Object.values(p),
+  series(value) {
+    const params = { ...p, kp: value };
+    const state = PID.state();
+    const points = [[0, state.x]];
+    for (let step = 1; step <= 1000; step++) {
+      PID.advance(state, params);
+      if (!PID.valid(state)) break;
+      if (step % 5 === 0) points.push([state.t, state.x]);
+    }
+    return points;
+  }
+});
 }catch(error){cleanup();console.error(error);$('error').hidden=false;$('error').textContent='실험대를 시작하지 못했습니다. 인터넷 연결(Three.js CDN)과 WebGL 지원을 확인한 뒤 새로고침하세요.';}
 </script></body></html>

@@ -28,6 +28,11 @@
 <header><a href="../index.html">← 데모 갤러리</a><div class="eyebrow">WAVE LAB / 02 · SUPERPOSITION</div><h1>파동 간섭 수조</h1><p>두 개의 파원이 만드는 보강과 상쇄. 탐침의 파형을 수면의 무늬와 비교하세요.</p></header>
 <main><section class="experiment" aria-label="파동 관측"><div id="stage" role="img" aria-label="8×6미터 수조, 빨간 파원 1과 파란 파원 2의 간섭 수면"><div class="overlay"><span>LINEAR WAVE FIELD<br><span id="clock">t = 0.00 s</span><br><span id="wavelength"></span></span><span id="fps">FPS · 준비 중</span></div><div class="legend"><span id="legendTitle">순간 변위 h · 높이 6배 확대</span><div class="gradient" id="gradient"></div><small><span id="legendMin">−0.20 m</span><span id="legendMax">+0.20 m</span></small></div></div><div class="chart"><h2>탐침 변위 · m / 최근 10 s</h2><div class="keys"><span class="cyan">h₁</span><span class="amber">h₂</span><span class="white">합 h</span></div><canvas id="graph" role="img" aria-label="최근 10초의 파원별 변위와 합 변위 그래프"></canvas></div></section>
 <aside aria-label="실험 조작">
+<div class="experiment-comparison" data-control="phase" data-increment="90" data-unit="°" hidden>
+<h2>두 파원의 위상차 비교</h2>
+<p>두 파원을 켜고 중앙 탐침에서 파동이 얼마나 보강되거나 상쇄되는지 보세요.</p>
+</div>
+
 <details class="knowledge" id="experiment-knowledge">
 <summary>실험 이해하기 · 원리와 관찰</summary>
 <h3>핵심 원리</h3><p>선형 파동이 만나면 그 지점의 변위는 두 파동의 변위를 더한 값이 됩니다. 봉우리끼리 만나면 보강되고, 봉우리와 골이 만나면 상쇄됩니다. 이때 중요한 것은 파원에서 출발한 위상뿐 아니라 각 파동이 이동한 거리입니다.</p>
@@ -53,6 +58,8 @@ function advance(p,dt){p.theta=(p.theta+TAU*p.frequency*dt)%TAU;p.time+=dt;}
 function setProbe(p,x,z){p.x=Math.max(-4,Math.min(4,x));p.z=Math.max(-3,Math.min(3,z));}
 </script>
 <script type="module">
+const { setupComparison } = await import("../shared/experiment-comparison.js");
+let refreshComparison;
 const $=id=>document.getElementById(id),errorBox=$('error');
 try {
 const THREE=await import('three');
@@ -171,7 +178,7 @@ function updateUniforms(){uniforms.uFrequency.value=p.frequency;uniforms.uPhase.
 function pose(){updateUniforms();const s=sample(p,p.x,p.z);sources.forEach((o,i)=>{o.position.set((i?1:-1)*p.distance/2,.35+(intensity?0:sample(p,(i?1:-1)*p.distance/2,0).h*6),0);o.material.emissiveIntensity=p[i?'on2':'on1']?.5:0;o.material.opacity=p[i?'on2':'on1']?1:.25;o.material.transparent=true;const a=paths[i].geometry.attributes.position;a.setXYZ(0,o.position.x,o.position.y,0);a.setXYZ(1,p.x,intensity?.1:s.h*6+.08,p.z);a.needsUpdate=true;});probe.position.set(p.x,intensity?.1:s.h*6+.08,p.z);$('clock').textContent=`t = ${p.time.toFixed(2)} s`;$('wavelength').textContent=`λ = ${(C/p.frequency).toFixed(2)} m · 표면 눈금`;$('measurement').innerHTML=`r₁ ${s.r1.toFixed(3)} m · r₂ ${s.r2.toFixed(3)} m<br>Δr = r₁ − r₂ = ${(s.r1-s.r2).toFixed(3)} m<br>h = ${s.h.toFixed(4)} m<br>⟨h²⟩ = ${s.intensity.toExponential(3)} m²`;}
 function sampleHistory(){const s=sample(p,p.x,p.z);history.push({t:p.time,h1:s.h1,h2:s.h2,h:s.h});while(history.length>1201||history.length&&history[0].t<p.time-10)history.shift();}
 function clearHistory(){history=[];sampleHistory();}
-function syncUI(){for(const [id,key,unit,digits] of [['frequency','frequency',' Hz',2],['phase','phase','°',0],['distance','distance',' m',2],['amplitude','amplitude',' m',3],['probeX','x',' m',2],['probeZ','z',' m',2]]){$(id).value=p[key];$(id+'Out').textContent=p[key].toFixed(digits)+unit;}$('pause').textContent=paused?'재생':'일시정지';$('pause').setAttribute('aria-pressed',paused);$('step').disabled=!paused;$('speed').value=speed;$('view').value=view;$('wire').setAttribute('aria-pressed',wire);waterMaterial.wireframe=wire;[1,2].forEach(i=>{$('source'+i).setAttribute('aria-pressed',p['on'+i]);$('source'+i).textContent=`파원 ${i} ${p['on'+i]?'켜짐':'꺼짐'}`;});$('legendTitle').textContent=intensity?'평균 강도 ⟨h²⟩ · 평면 지도':'순간 변위 h · 높이 6배 확대';$('legendMin').textContent=intensity?'0 m²':'−0.20 m';$('legendMax').textContent=intensity?'0.020 m²':'+0.20 m';$('gradient').style.background=intensity?'linear-gradient(90deg,#09172e,#fcca5c)':'';$('status').textContent=paused?'일시정지 · 한 단계 또는 재생을 선택하세요.':'진행 중 · 고정 시간 간격 1/120 s';const surface=$('map').value==='surface';
+function syncUI(){for(const [id,key,unit,digits] of [['frequency','frequency',' Hz',2],['phase','phase','°',0],['distance','distance',' m',2],['amplitude','amplitude',' m',3],['probeX','x',' m',2],['probeZ','z',' m',2]]){$(id).value=p[key];$(id+'Out').textContent=p[key].toFixed(digits)+unit;}refreshComparison?.();$('pause').textContent=paused?'재생':'일시정지';$('pause').setAttribute('aria-pressed',paused);$('step').disabled=!paused;$('speed').value=speed;$('view').value=view;$('wire').setAttribute('aria-pressed',wire);waterMaterial.wireframe=wire;[1,2].forEach(i=>{$('source'+i).setAttribute('aria-pressed',p['on'+i]);$('source'+i).textContent=`파원 ${i} ${p['on'+i]?'켜짐':'꺼짐'}`;});$('legendTitle').textContent=intensity?'평균 강도 ⟨h²⟩ · 평면 지도':'순간 변위 h · 높이 6배 확대';$('legendMin').textContent=intensity?'0 m²':'−0.20 m';$('legendMax').textContent=intensity?'0.020 m²':'+0.20 m';$('gradient').style.background=intensity?'linear-gradient(90deg,#09172e,#fcca5c)':'';$('status').textContent=paused?'일시정지 · 한 단계 또는 재생을 선택하세요.':'진행 중 · 고정 시간 간격 1/120 s';const surface=$('map').value==='surface';
 $('gradient').hidden=surface;$('legendMin').parentElement.hidden=surface;
 if(surface)$('legendTitle').textContent='투명 수면 · 높이 6배 확대';
 updateRuler();}
@@ -218,5 +225,18 @@ function dispose(){if(disposed)return;disposed=true;cancelAnimationFrame(raf);co
 listen(renderer.domElement,'webglcontextlost',event=>{event.preventDefault();errorBox.hidden=false;errorBox.textContent='WebGL 연결이 중단되었습니다. 페이지를 새로고침해 주세요.';dispose();});listen(window,'pagehide',event=>{if(event.persisted){suspended=true;stopFrames();accumulator=0;}else dispose();});listen(window,'pageshow',event=>{if(event.persisted&&suspended&&!disposed){suspended=false;resize();render();syncPlayback();}});
 clearHistory();syncUI();resize();render();syncPlayback();
 if(new URLSearchParams(location.search).has('test'))window.__wave={sample,advance,defaults,renderer,scene,camera,uniforms,fieldGLSL,THREE,tick,render,dispose,getState:()=>({...p,paused,speed,view,intensity,wire,disposed,suspended,historyLength:history.length}),stopRAF:stopFrames,startRAF:scheduleFrame};
+refreshComparison = setupComparison({
+  title: '탐침의 합성 변위 (m)',
+  xLabel: '시작 후 시간 (s)',
+  dependencies: () => [p.frequency, p.phase, p.x, p.z, p.distance, p.amplitude, p.on1, p.on2],
+  series(value) {
+    const params = { ...p, phase: value };
+    return Array.from({ length: 161 }, (_, i) => {
+      const time = i / 40;
+      params.theta = 2 * Math.PI * params.frequency * time;
+      return [time, sample(params, p.x, p.z).h];
+    });
+  }
+});
 }catch(error){console.error(error);errorBox.hidden=false;errorBox.textContent='수조를 시작하지 못했습니다. 인터넷 연결과 WebGL 지원을 확인한 뒤 새로고침해 주세요. '+error.message;}
 </script></body></html>

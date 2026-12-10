@@ -70,3 +70,91 @@ body.demo-ui {
   .demo-lab .scene-wrap .legend b { color: #00f; }
   .demo-lab .vector-key { color: #b00000; }
 }
+
+/* Keep the probability palette and give STEM workspaces a common control shape. */
+.demo-lab :is(button, select, input[type="number"], input[type="text"]) {
+  border-radius: 8px;
+}
+.demo-lab :is(.knowledge, .metric, .stat) { border-radius: 10px; }
+.demo-lab .knowledge > summary { padding-block: 2px; font-weight: 650; }
+.demo-lab .experiment-comparison {
+  grid-column: 1 / -1;
+  min-width: 0;
+  margin-bottom: 14px;
+  padding: clamp(12px, 2vw, 18px);
+  border: 1px solid var(--ui-line);
+  border-radius: 14px;
+  background: var(--ui-raised);
+  color: var(--ui-ink);
+}
+.demo-lab .experiment-comparison h2 {
+  margin: 0 0 14px;
+  padding-inline-start: 10px;
+  border-inline-start: 3px solid var(--ui-link);
+  font-size: 17px;
+  line-height: 1.25;
+  letter-spacing: -.035em;
+}
+.comparison-layout {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 240px), 1fr));
+  gap: 16px 24px;
+  align-items: start;
+}
+.comparison-layout > * { min-width: 0; }
+.experiment-comparison dl, .comparison-actions {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+.experiment-comparison dl { margin: 0; }
+.experiment-comparison dl > div + div {
+  padding-inline-start: 8px;
+  border-inline-start: 1px solid var(--plot-grid);
+}
+.experiment-comparison dt { color: var(--ui-muted); font-size: 11px; }
+.experiment-comparison dd {
+  margin: 4px 0 0;
+  font: 600 clamp(15px, 1.5vw, 20px)/1.25 ui-monospace, monospace;
+  font-variant-numeric: tabular-nums;
+  overflow-wrap: anywhere;
+}
+.experiment-comparison dl > :last-child dd { color: var(--ui-link); }
+.comparison-actions { gap: 0; }
+.demo-lab .comparison-actions button {
+  min-height: 44px;
+  padding: 6px 2px;
+  border-radius: 0;
+  position: relative;
+}
+.demo-lab .comparison-actions button + button { margin-inline-start: -1px; }
+.demo-lab .comparison-actions button:first-child { border-radius: 9px 0 0 9px; }
+.demo-lab .comparison-actions button:last-child { border-radius: 0 9px 9px 0; }
+.demo-lab .comparison-actions button:focus-visible { z-index: 1; }
+.demo-lab .experiment-comparison p { margin: 10px 0 0; line-height: 1.65; font-size: 12px; }
+.demo-lab .comparison-step {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin: 0 0 8px;
+  font-size: 12px;
+}
+.demo-lab .comparison-step input { width: 6em; min-width: 0; text-align: end; }
+.comparison-plot {
+  display: grid;
+  gap: 4px;
+  margin: 14px 0 0;
+  padding-top: 12px;
+  border-top: 1px solid var(--plot-grid);
+}
+.comparison-plot figcaption { font-size: 13px; font-weight: 650; }
+.comparison-plot svg { display: block; width: 100%; height: auto; }
+.comparison-plot small { min-height: 1.5em; font-size: 11px; line-height: 1.5; }
+.comparison-plot text { fill: var(--ui-muted); font: 11px system-ui, sans-serif; }
+.comparison-plot .gridline { stroke: var(--plot-grid); fill: none; }
+.comparison-plot polyline { fill: none; stroke-linejoin: round; }
+.comparison-plot .current-line { stroke: var(--plot-observed); stroke-width: 2.5; }
+.comparison-plot .default-line { stroke: var(--plot-theory); stroke-width: 2; stroke-dasharray: 5 4; }
+.comparison-key { display: flex; flex-wrap: wrap; gap: 4px 12px; font-size: 11px; color: var(--ui-muted); }
+.comparison-key span::before { content: ""; display: inline-block; width: 18px; margin-right: 4px; vertical-align: middle; border-top: 2px dashed var(--plot-theory); }
+.comparison-key span + span::before { border-top: 2px solid var(--plot-observed); }

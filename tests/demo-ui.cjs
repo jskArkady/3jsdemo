@@ -48,11 +48,11 @@ const sizes = [{ width: 1440, height: 1000 }, { width: 390, height: 844 }, { wid
           }), 'WebGL context must remain active');
         }
         const theme = await page.evaluate(() => {
-          const button = document.querySelector('button');
+          const button = document.querySelector('button:not(.comparison-actions button)');
           const style = getComputedStyle(button);
-          return { radius: style.borderRadius, font: style.fontFamily, height: button.getBoundingClientRect().height, css: [...document.styleSheets].some(sheet => sheet.href?.endsWith('/shared/demo-ui.css') && sheet.cssRules.length > 0) };
+          return { stem: document.body.classList.contains('demo-lab'), radius: style.borderRadius, font: style.fontFamily, height: button.getBoundingClientRect().height, css: [...document.styleSheets].some(sheet => sheet.href?.endsWith('/shared/demo-ui.css') && sheet.cssRules.length > 0) };
         });
-        assert.equal(theme.radius, '0px');
+        assert.equal(theme.radius, theme.stem ? '8px' : '0px');
         assert(theme.font.includes('system-ui'));
         assert(theme.height >= 40);
         assert(theme.css, 'Shared stylesheet must load as CSS');

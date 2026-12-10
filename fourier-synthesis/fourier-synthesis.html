@@ -32,6 +32,11 @@
 <header><div><a href="../index.html">← 데모 갤러리</a><h1>푸리에 합성 조각</h1><div class="eyebrow">ROTATING VECTORS / FOURIER SYNTHESIS</div><p>작은 회전들을 더하면, 하나의 윤곽이 됩니다.</p></div><div class="readout">N = 128<br><span id="rmse">RMSE · —</span><br><span id="clock">t = 0.000</span><br><span id="fps">FPS · 준비 중</span></div></header>
 <main><section class="visual" aria-label="합성 시각화"><div class="scene-wrap"><div id="stage" role="img" aria-label="복소평면의 회전 원과 벡터가 폐곡선을 복원합니다"></div><div class="legend"><b>파랑 · 합성 궤적</b><br><span class="vector-key">빨강·파랑 · 회전 벡터</span><br>회색 · 정규화 원본</div><div class="scene-caption" id="axes">Re(z) → · Im(z) ↑ · 정규화 좌표</div></div><div class="panel spectrum"><div class="spectrum-head"><span>진폭 |Cₖ| · 파랑 = 포함 / 회색 = 제외</span><label for="frequency">위상 확인 k <select id="frequency"></select></label></div><canvas id="spectrum" role="img" aria-label="음수와 양수 주파수의 진폭 스펙트럼"></canvas><div id="phase" class="phase"></div></div><p class="note">Cₖ = (1/N) Σ zₙ exp(−i2πkn/N) · z(t) = Σ Cₖ exp(i2πkt)<br>낮은 |k| 순서: 0, +1, −1, +2, −2, …, +64. 성분 수에는 DC가 포함됩니다.</p></section>
 <aside class="panel controls">
+<div class="experiment-comparison" data-control="count" data-increment="8" data-unit="개" hidden>
+<h2>합성 성분 수 비교</h2>
+<p>성분을 더하거나 빼며 원본 곡선과의 간격과 RMSE를 비교하세요.</p>
+</div>
+
 <details class="knowledge" id="experiment-knowledge">
 <summary>실험 이해하기 · 원리와 관찰</summary>
 <h3>핵심 원리</h3><p>복잡한 폐곡선을 서로 다른 속도로 회전하는 벡터들의 합으로 나타낼 수 있습니다. 각 벡터의 길이는 성분의 크기, 시작 방향은 위상, 회전 횟수와 방향은 주파수에 해당합니다. 푸리에 변환은 곡선의 표본에서 이 성분들을 구하는 과정입니다.</p>
@@ -57,6 +62,8 @@ function preset(name){let points;if(name==='square')points=[{x:1,y:1},{x:-1,y:1}
 return {dft,synthesize,rmse,resample,normalize,preset};})();
 </script>
 <script type="module">
+const { setupComparison } = await import("../shared/experiment-comparison.js");
+let refreshComparison;
 const $=id=>document.getElementById(id),errorBox=$('error');
 try{
 const THREE=await import('three');
@@ -107,7 +114,7 @@ const tipGeometry=new THREE.SphereGeometry(.044,16,10),tipMaterial=new THREE.Mes
 const motion=matchMedia('(prefers-reduced-motion: reduce)');let points=preset('asymmetric'),coefficients=dft(points),count=15,t=0,paused=motion.matches,speed=1,period=8,auto=false,timeView=false,cameraTime=0,selectedK=1,accumulator=0,last=0,raf=0,disposed=false,fpsElapsed=0,fpsFrames=0,error=0;
 for(let k=-63;k<=64;k++){const o=document.createElement('option');o.value=k;o.textContent=(k>0?'+':'')+k;$('frequency').append(o);}$('frequency').value='1';
 function included(){return coefficients.slice(0,count);}
-function sync(){ $('pause').textContent=paused?'재생':'일시정지';$('pause').setAttribute('aria-pressed',paused);$('auto').setAttribute('aria-pressed',auto);$('view').setAttribute('aria-pressed',timeView);$('view').textContent=timeView?'복소평면 보기':'시간축 보기';$('count-label').textContent=`${count} / ${N}`;$('rmse').textContent=`RMSE ${error.toExponential(2)}`;$('axes').textContent=timeView?'x = Re(z) · y = Im(z) · z = 4t − 2 (표시 축척) / t: 0 → 1':'Re(z) → · Im(z) ↑ · z = 0 / 정규화 좌표';}
+function sync(){refreshComparison?.(); $('pause').textContent=paused?'재생':'일시정지';$('pause').setAttribute('aria-pressed',paused);$('auto').setAttribute('aria-pressed',auto);$('view').setAttribute('aria-pressed',timeView);$('view').textContent=timeView?'복소평면 보기':'시간축 보기';$('count-label').textContent=`${count} / ${N}`;$('rmse').textContent=`RMSE ${error.toExponential(2)}`;$('axes').textContent=timeView?'x = Re(z) · y = Im(z) · z = 4t − 2 (표시 축척) / t: 0 → 1':'Re(z) → · Im(z) ↑ · z = 0 / 정규화 좌표';}
 function drawSpectrum(){const canvas=$('spectrum'),w=canvas.clientWidth,h=120,dpr=Math.min(devicePixelRatio||1,1.75);canvas.width=Math.round(w*dpr);canvas.height=h*dpr;const ctx=canvas.getContext('2d');ctx.scale(dpr,dpr);const left=34,right=w-12,base=93,peak=Math.max(...coefficients.map(c=>c.amplitude),.001);ctx.font='10px system-ui';ctx.fillStyle='currentColor';ctx.fillText(peak.toFixed(2),0,20);ctx.fillText('0',18,base);const active=new Set(included().map(c=>c.k));for(const c of coefficients){const x=left+(c.k+63)/128*(right-left),height=c.amplitude/peak*72;ctx.fillStyle=active.has(c.k)?'#88aaff':'#536476';ctx.fillRect(x,base-height,Math.max(1,(right-left)/128-.4),Math.max(1,height));if(c.k===selectedK){ctx.strokeStyle='#ffca38';ctx.strokeRect(x-1,base-height-3,Math.max(3,(right-left)/128+1),height+5);}}ctx.fillStyle='currentColor';for(const k of [-63,0,64])ctx.fillText(String(k),left+(k+63)/128*(right-left)-6,112);ctx.fillText('k',right,112);const c=coefficients.find(c=>c.k===selectedK);$('phase').textContent=`k = ${c.k} · |Cₖ| = ${c.amplitude.toFixed(5)} · φ = ${c.amplitude<1e-10?'미정 (진폭 ≈ 0)':c.phase.toFixed(3)+' rad'} · ${active.has(c.k)?'합성에 포함':'합성에서 제외'}`;}
 function rebuild(){
   t=0;accumulator=0;
@@ -150,6 +157,19 @@ listen(renderer.domElement,'webglcontextlost',e=>{e.preventDefault();errorBox.hi
 // Test observability is read-only apart from explicit lifecycle/clock hooks.
 window.__fourier={state:()=>({t,paused,speed,period,auto,timeView,cameraTime,count,error,disposed,accumulator,drawingCount:drawing.length}),samples:()=>points.map(p=>({...p})),renderer,camera,scene,advance,dispose};
 rebuild();resize();raf=requestAnimationFrame(animate);
+refreshComparison = setupComparison({
+  title: '한 주기의 복원 오차',
+  xLabel: '주기 비율',
+  dependencies: () => [coefficients, count],
+  series(value) {
+    const terms = coefficients.slice(0, value);
+    return points.map((point, i) => {
+      const fraction = i / N;
+      const fit = synthesize(terms, fraction);
+      return [fraction, Math.hypot(fit.x - point.x, fit.y - point.y)];
+    });
+  }
+});
 }catch(error){console.error(error);errorBox.hidden=false;errorBox.textContent='시각화를 시작하지 못했습니다. WebGL 지원과 인터넷 연결(Three.js CDN)을 확인한 뒤 새로고침해 주세요.';}
 </script>
 </body></html>
